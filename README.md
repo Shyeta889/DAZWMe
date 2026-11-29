@@ -1,15 +1,15 @@
-# Do Stuff With Me (DSWM)
+# Do Awesome Zhit With Me (DAZ-W-ME)
 
-Do Stuff With Me helps people find others who share their hobbies and have
-overlapping availability. This repository contains the team’s existing project.
+Do Awesome Zhit With helps people find others who share hobbies and/or interests and meet up in person. 
+This repository contains Shyeta's project and will serve as version control. 
 
 ## Source code and hosting
 
-- **Local clone.** Edit and test the project on your computer.
-- **GitHub.** `Shyeta889/DSWMSO` holds the source code and shared Git history.
+- **Local clone.** Edit and testing using python, node server testing.
+- **GitHub.** `Shyeta889/DSWMSO` holds the source code and shared Git history/repository and version control.
 - **Netlify.** Builds Deploy Previews from GitHub pull requests and deploys
   the production branch to the live URL.
-- **PostgreSQL.** Netlify Database is the planned hosted database. The team
+- **PostgreSQL.** Netlify Database is the planned hosted database. Shyeta
   will confirm the connection and schema setup after reviewing the existing
   backend.
 
