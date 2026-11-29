@@ -1,0 +1,7 @@
+notification_id,user_id,notification_type,notification_message,silent_notification,read_status,created_at
+d5000000-0000-4000-8000-000000000501,d5000000-0000-4000-8000-000000000001,welcome,Welcome to the DSWM demonstration dataset.,false,read,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000502,d5000000-0000-4000-8000-000000000002,welcome,Welcome to the DSWM demonstration dataset.,false,unread,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000503,d5000000-0000-4000-8000-000000000003,welcome,Welcome to the DSWM demonstration dataset.,false,read,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000504,d5000000-0000-4000-8000-000000000004,welcome,Welcome to the DSWM demonstration dataset.,false,unread,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000505,d5000000-0000-4000-8000-000000000005,welcome,Welcome to the DSWM demonstration dataset.,false,read,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000506,d5000000-0000-4000-8000-000000000006,welcome,Welcome to the DSWM demonstration dataset.,false,unread,2026-10-20T12:00:00.000Z
