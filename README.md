@@ -1,4 +1,4 @@
-# DSWM — CSV import for Supabase
+# DAZWME Repository Version Control 
 
 This package matches your latest **16-entity EER and horizontal schema rows**.
 It does not use the older 9-table or 15-table scripts.
