@@ -1,0 +1,5 @@
+# Static front end lives in front-end/. There is no build step, so Netlify
+# publishes that folder as-is. Publishing only front-end/ keeps the Python
+# source, SQL and CSV files from being served publicly.
+[build]
+  publish = "front-end"
