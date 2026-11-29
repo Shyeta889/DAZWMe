@@ -1,3 +1,16 @@
-fastapi
-uvicorn
-supabase
+## Requirements
+
+- Node.js 22 and npm for local development.
+- Netlify CLI to test the site and its functions locally with `netlify dev`.
+- Netlify Functions for the backend, using JavaScript or TypeScript.
+- `@netlify/database` for connecting the backend to Netlify's hosted PostgreSQL.
+- The team's existing PostgreSQL schema, saved as SQL migrations in
+  `netlify/database/migrations/`.
+- The `Shyeta889/DSWMSO` GitHub repository connected to the Netlify project
+  for pull request previews and production deployments.
+
+## Release workflow
+
+Edit and test locally → push a branch to GitHub → open a pull request →
+test the Netlify Deploy Preview with test data → merge to `main` when
+ready to release.
