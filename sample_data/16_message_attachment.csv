@@ -1,0 +1,4 @@
+message_id,attachment_no,file_url,file_name,content_type
+d5000000-0000-4000-8000-000000000601,1,https://example.invalid/dswm/demo-reading-list.pdf,demo-reading-list.pdf,application/pdf
+d5000000-0000-4000-8000-000000000605,1,https://example.invalid/dswm/demo-hobby-photo.jpg,demo-hobby-photo.jpg,image/jpeg
+d5000000-0000-4000-8000-000000000607,1,https://example.invalid/dswm/demo-plan.txt,demo-plan.txt,text/plain

@@ -1,0 +1,7 @@
+user_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday
+d5000000-0000-4000-8000-000000000001,true,false,false,true,false,true,true
+d5000000-0000-4000-8000-000000000002,false,true,false,true,false,true,true
+d5000000-0000-4000-8000-000000000003,true,false,false,true,false,true,true
+d5000000-0000-4000-8000-000000000004,false,true,false,true,false,true,true
+d5000000-0000-4000-8000-000000000005,true,false,false,true,false,true,true
+d5000000-0000-4000-8000-000000000006,false,true,false,true,false,true,true

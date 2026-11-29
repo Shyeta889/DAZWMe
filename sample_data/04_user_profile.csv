@@ -1,0 +1,7 @@
+user_id,hobby_cat_id,bio,first_name_visible,last_name_visible,email_visible,phone_visible,zip_code_visible,availability_visible,friendship_visible,updated_at
+d5000000-0000-4000-8000-000000000001,d5000000-0000-4000-8000-000000000101,Fictional demo profile for Alex.,true,false,false,false,false,true,false,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000002,d5000000-0000-4000-8000-000000000102,Fictional demo profile for Jordan.,true,false,false,false,false,true,false,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000003,d5000000-0000-4000-8000-000000000103,Fictional demo profile for Casey.,true,false,false,false,false,true,false,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000004,d5000000-0000-4000-8000-000000000101,Fictional demo profile for Riley.,true,false,false,false,false,true,false,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000005,d5000000-0000-4000-8000-000000000102,Fictional demo profile for Sam.,true,false,false,false,false,true,false,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000006,d5000000-0000-4000-8000-000000000103,Fictional demo profile for Avery.,true,false,false,false,false,true,false,2026-10-20T12:00:00.000Z
