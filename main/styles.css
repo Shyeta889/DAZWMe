@@ -1,0 +1,864 @@
+/* DAZWMe — Do Awesome Zhit With Me
+   Clear-sky blue with rose, silver, and warm natural accents.
+   Set the name and tagline in the app header markup.
+*/
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+
+/* Website font definitions supplied by Singing Tarot ATL */
+@font-face {
+  font-family: 'Calligraffitti';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('https://file.squarespace-cdn.com/content/v2/namespaces/fonts/libraries/sqsp/assets/53debb36-74b5-48d3-a5f7-e318bd3f82f0/latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Bilbo Swash Caps';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('https://file.squarespace-cdn.com/content/v2/namespaces/fonts/libraries/sqsp/assets/edbbe755-cd96-4be2-8aeb-3e11f943dc7f/latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Bilbo Swash Caps';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('https://file.squarespace-cdn.com/content/v2/namespaces/fonts/libraries/sqsp/assets/226feee2-3b38-4f20-a771-530dd502d026/latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Allura';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('https://file.squarespace-cdn.com/content/v2/namespaces/fonts/libraries/sqsp/assets/91e87754-7ae4-42a2-875d-e3968100a83f/vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Allura';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('https://file.squarespace-cdn.com/content/v2/namespaces/fonts/libraries/sqsp/assets/13a79642-372c-44ba-83a1-1ea98f801b4d/latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Allura';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('https://file.squarespace-cdn.com/content/v2/namespaces/fonts/libraries/sqsp/assets/7054ebd1-91e6-46ce-9347-3049bd7c45d8/latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Website green accents are source-derived; pink, gold and earth tones are proposed. */
+:root {
+  --brand-navigation: #23638F;
+  --brand-forest: #23638F;
+  --brand-jade: #74B8E3;
+  --brand-divider: #23638F;
+  --brand-social: #23638F;
+  --brand-shape: #23638F;
+  --brand-black: #000000;
+  --brand-white: #FFFFFF;
+  --brand-pink: #B75A79;
+  --brand-blush: #E2EDF8;
+  --brand-gold: #B9C9D7;
+  --brand-cream: #FFF8EF;
+  --brand-sage: #B5C0AC;
+  --brand-taupe: #BBA28F;
+  --brand-espresso: #172E45;
+  --bg-deep: #D8EBFA;
+  --bg-card: #F1F8FD;
+  --bg-surface: #E1EFFA;
+  /* Legacy variables retained for existing HTML and JS templates. */
+  --gold-primary: #385771;
+  --gold-accent: #8CA8BE;
+  --gold-dark: #304C64;
+  --amethyst-light: #70415A;
+  --amethyst-main: #526849;
+  --rose-mystic: #225D90;
+  --text-main: #172E45;
+  --text-muted: #486176;
+  --border-glass: rgba(44, 88, 122, 0.32);
+  --border-gold-glow: rgba(44, 88, 122, 0.55);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--bg-deep);
+  background-image: 
+    radial-gradient(circle at 50% 0%, rgba(216, 143, 166, 0.18) 0%, transparent 60%),
+    radial-gradient(circle at 10% 40%, rgba(164, 180, 154, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 90% 70%, rgba(44, 88, 122, 0.08) 0%, transparent 50%);
+  color: var(--text-main);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+/* Mobile Application Frame */
+.mobile-app-shell {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  background-color: rgba(249, 214, 227, 0.98);
+  box-shadow: 0 0 50px rgba(116, 58, 82, 0.16), 0 0 20px rgba(216, 143, 166, 0.15);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  border-left: 1px solid rgba(44, 88, 122, 0.15);
+  border-right: 1px solid rgba(44, 88, 122, 0.15);
+}
+
+/* Top App Header */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: rgba(225, 239, 250, 0.98);
+  border-bottom: 1px solid var(--border-glass);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-logo-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold-primary);
+  background: radial-gradient(circle, #9CC6E9 0%, #C6E0F6 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  box-shadow: 0 0 10px rgba(44, 88, 122, 0.25);
+}
+
+.brand-titles h1 {
+  font-family: 'Allura', cursive;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--gold-primary);
+  line-height: 1.2;
+}
+
+.brand-titles span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--amethyst-light);
+  display: block;
+}
+
+/* Main Content Area */
+#app-content {
+  flex: 1;
+  padding: 20px 18px 90px 18px;
+  overflow-y: auto;
+}
+
+/* Bottom Mobile Navigation Bar */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  max-width: 480px;
+  background: rgba(249, 214, 227, 0.98);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border-glass);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 8px 6px 14px 6px;
+  z-index: 50;
+}
+
+.nav-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 6px 0;
+  transition: all 0.2s ease;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.nav-btn .nav-icon {
+  font-size: 20px;
+  transition: transform 0.2s ease;
+}
+
+.nav-btn .nav-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.nav-btn.active {
+  color: var(--gold-primary);
+}
+
+.nav-btn.active .nav-icon {
+  transform: translateY(-2px);
+  filter: drop-shadow(0 0 8px rgba(44, 88, 122, 0.5));
+}
+
+/* Glass Panels & Cards */
+.glass-panel {
+  background: var(--bg-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-glass);
+  box-shadow: 0 8px 32px rgba(116, 58, 82, 0.12);
+}
+
+.text-gold {
+  color: var(--gold-primary);
+}
+
+.text-amethyst {
+  color: var(--amethyst-light);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+/* Typography Helpers */
+.font-serif {
+  font-family: 'Bilbo Swash Caps', Georgia, serif;
+}
+
+/* Styled Form Inputs */
+.input-styled {
+  width: 100%;
+  background: rgba(255, 248, 239, 0.95);
+  border: 1px solid rgba(44, 88, 122, 0.3);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: var(--brand-cream);
+  font-size: 14px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-styled:focus {
+  border-color: var(--gold-primary);
+  box-shadow: 0 0 12px rgba(44, 88, 122, 0.25);
+}
+
+/* Buttons */
+.btn-primary {
+  background: var(--brand-pink);
+  color: #172E45;
+  border: none;
+  border-radius: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(44, 88, 122, 0.35);
+  transition: all 0.25s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 22px rgba(44, 88, 122, 0.45);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-secondary {
+  background: rgba(216, 143, 166, 0.15);
+  border: 1px solid rgba(44, 88, 122, 0.4);
+  color: var(--gold-primary);
+  border-radius: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.btn-secondary:hover {
+  background: rgba(216, 143, 166, 0.3);
+  border-color: var(--gold-primary);
+}
+
+/* Interactive Tarot Deck & 3D Card Visuals */
+.interactive-deck-stack {
+  width: 140px;
+  height: 220px;
+  perspective: 1000px;
+  margin: 0 auto;
+}
+
+.card-back {
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 50%, #9CC6E9 0%, #B75A79 80%, #5B94C3 100%);
+  border: 2px solid var(--gold-primary);
+  box-shadow: 
+    0 10px 25px rgba(116, 58, 82, 0.20),
+    0 0 15px rgba(44, 88, 122, 0.25),
+    3px 3px 0 rgba(44, 88, 122, 0.3),
+    6px 6px 0 rgba(216, 143, 166, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+
+.card-inner-frame {
+  width: 100%;
+  height: 100%;
+  border: 1px dashed rgba(44, 88, 122, 0.6);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.tarot-card-visual {
+  min-height: 190px;
+  background: radial-gradient(circle at 50% 30%, #C2DEF5 0%, #C6E0F6 90%);
+  border: 1.5px solid var(--gold-primary);
+  box-shadow: 0 6px 20px rgba(44, 88, 122,0.14), inset 0 0 15px rgba(44, 88, 122, 0.15);
+}
+
+/* Glowing Orb */
+.glow-orb {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #B9C9D7 0%, #B75A79 60%, transparent 80%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  filter: drop-shadow(0 0 12px rgba(44, 88, 122, 0.6));
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.65s ease forwards;
+}
+
+/* Utility Helpers */
+.flex { display: flex; }
+.grid { display: grid; }
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.space-y-1\.5 > * + * { margin-top: 0.375rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+.space-y-5 > * + * { margin-top: 1.25rem; }
+.gap-1 { gap: 0.25rem; }
+.gap-1\.5 { gap: 0.375rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+.gap-6 { gap: 1.5rem; }
+.mb-1 { margin-bottom: 0.25rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-3 { margin-bottom: 0.75rem; }
+.mb-4 { margin-bottom: 1rem; }
+.mb-5 { margin-bottom: 1.25rem; }
+.mb-6 { margin-bottom: 1.5rem; }
+.mb-8 { margin-bottom: 2rem; }
+.mt-1 { margin-top: 0.25rem; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-3 { margin-top: 0.75rem; }
+.mt-4 { margin-top: 1rem; }
+.mt-6 { margin-top: 1.5rem; }
+.mt-8 { margin-top: 2rem; }
+.p-1 { padding: 0.25rem; }
+.p-2\.5 { padding: 0.625rem; }
+.p-3 { padding: 0.75rem; }
+.p-4 { padding: 1rem; }
+.p-5 { padding: 1.25rem; }
+.p-6 { padding: 1.5rem; }
+.p-8 { padding: 2rem; }
+.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+.px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+.px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+.px-8 { padding-left: 2rem; padding-right: 2rem; }
+.py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+.py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+.py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+.py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+.rounded-md { border-radius: 0.375rem; }
+.rounded-lg { border-radius: 0.5rem; }
+.rounded-xl { border-radius: 0.75rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-full { border-radius: 9999px; }
+.w-full { width: 100%; }
+.max-w-sm { max-width: 24rem; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-base { font-size: 1rem; line-height: 1.5rem; }
+.text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+.text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+.text-2xl { font-size: 1.5rem; line-height: 2rem; }
+.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+.font-bold { font-weight: 700; }
+.font-semibold { font-weight: 600; }
+.uppercase { text-transform: uppercase; }
+.italic { font-style: italic; }
+.tracking-wider { letter-spacing: 0.05em; }
+.tracking-widest { letter-spacing: 0.1em; }
+.relative { position: relative; }
+.absolute { position: absolute; }
+.shrink-0 { flex-shrink: 0; }
+.overflow-hidden { overflow: hidden; }
+.whitespace-pre-line { whitespace: pre-line; }
+
+@media (min-width: 768px) {
+  .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Brand refinements and accessible interaction states */
+body { color-scheme: light; line-height: 1.5; }
+.brand-titles h1 { font-family: 'Allura', cursive; letter-spacing: 0; font-size: 28px; font-weight: 400; }
+.font-serif { font-family: 'Bilbo Swash Caps', Georgia, serif; font-weight: 400; }
+.font-calligraffitti, .brand-script { font-family: 'Calligraffitti', cursive; font-weight: 400; }
+.font-allura { font-family: 'Allura', cursive; font-weight: 400; }
+.glass-panel { background: var(--bg-card); box-shadow: 0 6px 20px rgba(44, 88, 122,.12); }
+.btn-primary { background: var(--brand-pink); color: var(--bg-deep); }
+.btn-secondary { background: var(--bg-surface); }
+.input-styled::placeholder { color: var(--text-muted); opacity: 1; }
+:where(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--gold-primary); outline-offset: 3px; }
+.nav-btn { min-height: 44px; }
+.bottom-nav { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+#app-content { padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Keep decorative headings legible on small screens. */
+.font-serif.text-xl { font-size: 1.65rem; line-height: 1.25; }
+.font-serif.text-2xl { font-size: 2rem; line-height: 1.2; }
+.font-serif.text-3xl { font-size: 2.35rem; line-height: 1.2; }
+
+/* Botanical brand treatment and website-inspired controls. */
+.app-header {
+  background: rgba(225, 239, 250, 0.98);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid var(--brand-gold);
+}
+.brand-logo-circle { width: 41px; height: 41px; flex-shrink: 0; }
+.brand-titles h1 { color: var(--brand-gold); }
+.brand-titles span { color: var(--brand-blush); }
+.bottom-nav { border-top-color: var(--brand-gold); }
+.nav-btn.active { color: var(--brand-navigation); }
+.nav-btn:not(.active):hover { color: var(--brand-blush); }
+.btn-primary { background: var(--brand-pink); color: var(--brand-espresso); }
+.btn-primary:hover { background: var(--brand-blush); }
+.btn-secondary {
+  background: var(--brand-sage);
+  color: var(--brand-espresso);
+  border-color: var(--brand-sage);
+}
+.btn-secondary:hover { background: var(--brand-cream); color: var(--brand-espresso); }
+.input-styled { border-radius: 0; background: var(--bg-surface); }
+.input-styled:focus { outline: 2px solid var(--brand-pink); outline-offset: 2px; }
+.text-emerald { color: var(--brand-navigation); }
+.text-jade { color: var(--brand-jade); }
+.text-pink { color: var(--brand-pink); }
+.text-blush { color: var(--brand-blush); }
+.text-sage { color: var(--brand-sage); }
+.text-cream { color: var(--brand-cream); }
+.text-taupe { color: var(--brand-taupe); }
+
+/* Blue-first light theme. Existing variable names support the app templates. */
+:root {
+  color-scheme: light;
+  --pink-strong: #225D90;
+  --pink-hover: #184971;
+  --pink-header: #BCDDF5;
+  --pink-nav: #D2E7F8;
+  --botanical-ink: #365239;
+}
+body {
+  background-color: var(--bg-deep);
+  background-image: radial-gradient(ellipse at 50% 0%, #E4F1FC 0%, transparent 65%),
+                    radial-gradient(ellipse at 95% 85%, #D0E6F8 0%, transparent 55%);
+  color: var(--text-main);
+}
+.mobile-app-shell {
+  background: linear-gradient(180deg, #D8EBFA 0%, #D8EBFA 58%, #BBDAF4 100%);
+  border-color: var(--border-glass);
+  box-shadow: 0 0 38px rgba(44, 88, 122, .15);
+}
+.app-header {
+  background: var(--pink-header);
+  border-bottom: 2px solid var(--brand-gold);
+  box-shadow: 0 3px 12px rgba(44, 88, 122, .10);
+}
+.brand-logo-circle {
+  background: var(--brand-cream);
+  color: var(--gold-primary);
+  border-color: var(--gold-accent);
+}
+.brand-titles h1 { color: #193C5C; }
+.brand-titles span { color: #445C71; }
+.glass-panel {
+  background: var(--bg-card);
+  border-color: var(--border-glass);
+  box-shadow: 0 6px 20px rgba(44, 88, 122, .10);
+}
+.bottom-nav { background: var(--pink-nav); border-top: 2px solid var(--brand-gold); }
+.nav-btn { color: var(--text-muted); }
+.nav-btn.active, .nav-btn:not(.active):hover { color: #193C5C; }
+.nav-btn.active .nav-icon { filter: none; }
+.btn-primary {
+  background: var(--pink-strong);
+  color: #F9FCFE;
+  border: 1px solid var(--gold-accent);
+  box-shadow: 0 4px 12px rgba(165, 47, 96, .22);
+}
+.btn-primary:hover { background: var(--pink-hover); color: #F9FCFE; }
+.btn-secondary {
+  background: #DEE5D7;
+  color: var(--botanical-ink);
+  border: 1px solid #91A184;
+}
+.btn-secondary:hover { background: #CDDCC4; color: #304B33; border-color: #718466; }
+.input-styled {
+  background: var(--brand-cream);
+  color: var(--text-main);
+  border: 1px solid #B99580;
+}
+.input-styled:focus { border-color: var(--pink-strong); outline: 2px solid var(--pink-strong); }
+.card-back {
+  background: radial-gradient(ellipse at center, #E2F0FB, #A3CBEC 65%, #B75A79 100%);
+  color: #304C64;
+  border-color: var(--gold-accent);
+  box-shadow: 0 10px 25px rgba(44, 88, 122, .18), 3px 3px 0 #B9C9D7, 6px 6px 0 #8DB7DA;
+}
+.card-inner-frame { border: 1px dashed #829AAF; }
+.tarot-card-visual {
+  background: radial-gradient(ellipse at top, #F4F9FE, #C4DEF4 90%);
+  color: var(--text-main);
+  border-color: var(--gold-accent);
+  box-shadow: 0 6px 20px rgba(44, 88, 122, .14);
+}
+.glow-orb { color: #304C64; }
+.text-pink { color: var(--pink-strong); }
+.text-blush { color: #70415A; }
+.text-sage { color: var(--botanical-ink); }
+.text-taupe { color: #74594A; }
+.text-cream { color: #304C64; }
+/* Exact bright greens remain available as brand tokens; darken their text helpers for light surfaces. */
+.text-emerald, .text-jade { color: var(--brand-forest); }
+:where(button, a, input, select, textarea):focus-visible { outline-color: var(--pink-strong); }
+
+/* Final refinement: keep pink as the main theme and bring back selective website greens. */
+:root {
+  --pink-main: #D8EBFA;
+  --pink-surface: #E3F1FC;
+  --pink-surface-2: #C9E2F7;
+  --pink-action: #225D90;
+  --pink-action-hover: #184971;
+  --green-accent: #78B6DB;
+  --green-accent-2: #74B8E3;
+  --green-deep: #23638F;
+  --green-soft-bg: rgba(30, 226, 159, 0.14);
+  --green-glow: rgba(30, 226, 159, 0.28);
+  --gold-soft: #C8D8E6;
+  --gold-deep: #849DB4;
+}
+
+body {
+  background-color: var(--pink-main);
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(30, 226, 159, 0.12) 0%, transparent 28%),
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.28) 0%, transparent 52%),
+    radial-gradient(circle at 85% 82%, rgba(44, 88, 122, 0.12) 0%, transparent 35%),
+    linear-gradient(180deg, #C7E2F8 0%, #BDDCF6 48%, #D8EAF8 100%);
+}
+
+.mobile-app-shell {
+  background: linear-gradient(180deg, var(--pink-main) 0%, #DBECFA 60%, #C5E0F7 100%);
+  border-left: 1px solid rgba(183, 138, 53, 0.25);
+  border-right: 1px solid rgba(183, 138, 53, 0.25);
+  box-shadow: 0 0 38px rgba(44, 88, 122, 0.13), 0 0 18px rgba(30, 226, 159, 0.08);
+}
+
+.app-header {
+  background: rgba(243, 184, 207, 0.96);
+  border-bottom: 2px solid var(--gold-soft);
+  box-shadow: 0 4px 12px rgba(44, 88, 122, 0.08);
+}
+
+.brand-logo-circle {
+  background: radial-gradient(circle, #FFF8EF 0%, #D8E9F7 100%);
+  color: var(--green-deep);
+  border: 1.5px solid var(--gold-deep);
+  box-shadow: 0 0 0 3px rgba(30, 226, 159, 0.08);
+}
+
+.brand-titles h1 {
+  color: #193C5C;
+}
+
+.brand-titles span {
+  color: var(--green-deep);
+}
+
+.glass-panel {
+  background: rgba(252, 227, 236, 0.92);
+  border: 1px solid rgba(183, 138, 53, 0.22);
+  box-shadow: 0 8px 22px rgba(44, 88, 122, 0.08);
+}
+
+.bottom-nav {
+  background: rgba(243, 184, 207, 0.97);
+  border-top: 2px solid var(--gold-soft);
+}
+
+.nav-btn {
+  color: #586B7A;
+}
+
+.nav-btn.active {
+  color: var(--green-deep);
+}
+
+.nav-btn.active .nav-icon {
+  filter: drop-shadow(0 0 8px rgba(30, 226, 159, 0.35));
+}
+
+.nav-btn:not(.active):hover {
+  color: #225D90;
+}
+
+.btn-primary {
+  background: var(--pink-action);
+  color: #F9FCFE;
+  border: 1px solid var(--gold-deep);
+  box-shadow: 0 6px 18px rgba(165, 47, 96, 0.20);
+}
+
+.btn-primary:hover {
+  background: var(--pink-action-hover);
+  box-shadow: 0 7px 20px rgba(165, 47, 96, 0.24);
+}
+
+.btn-secondary {
+  background: var(--green-soft-bg);
+  color: var(--green-deep);
+  border: 1px solid rgba(2, 115, 45, 0.34);
+  box-shadow: 0 4px 12px rgba(30, 226, 159, 0.12);
+}
+
+.btn-secondary:hover {
+  background: rgba(48, 225, 119, 0.18);
+  color: #194E74;
+  border-color: rgba(2, 115, 45, 0.5);
+}
+
+.input-styled {
+  background: #FFF8EF;
+  color: #172E45;
+  border: 1px solid rgba(183, 138, 53, 0.45);
+}
+
+.input-styled:focus {
+  border-color: var(--green-deep);
+  outline: 2px solid rgba(30, 226, 159, 0.35);
+  box-shadow: 0 0 0 4px rgba(30, 226, 159, 0.10);
+}
+
+.card-back {
+  background: radial-gradient(circle at 50% 38%, #ECF5FD 0%, #D2E7F8 60%, #B75A79 100%);
+  border: 2px solid var(--gold-deep);
+  box-shadow:
+    0 10px 25px rgba(44, 88, 122, 0.16),
+    0 0 14px rgba(30, 226, 159, 0.10),
+    3px 3px 0 rgba(44, 88, 122, 0.32),
+    6px 6px 0 rgba(30, 226, 159, 0.12);
+}
+
+.card-inner-frame {
+  border: 1px dashed rgba(183, 138, 53, 0.7);
+}
+
+.tarot-card-visual {
+  background: radial-gradient(circle at 50% 25%, #F8FBFE 0%, #D3E7F7 82%, #E1EFFA 100%);
+  border: 1.5px solid var(--gold-deep);
+  box-shadow: 0 6px 20px rgba(44, 88, 122, 0.11), inset 0 0 18px rgba(30, 226, 159, 0.05);
+}
+
+.glow-orb {
+  background: radial-gradient(circle, var(--gold-soft) 0%, var(--green-accent) 48%, rgba(214, 107, 148, 0.6) 72%, transparent 82%);
+  filter: drop-shadow(0 0 12px rgba(30, 226, 159, 0.35));
+}
+
+.text-gold { color: var(--gold-deep); }
+.text-pink { color: var(--pink-action); }
+.text-blush { color: #70415A; }
+.text-sage { color: #5F7A5A; }
+.text-emerald { color: var(--green-deep); }
+.text-jade { color: var(--green-accent); }
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--green-accent);
+  outline-offset: 3px;
+}
+
+/* Membership conversion: preserve pink surfaces, reserve saturated green for paid actions. */
+.brand-titles h1 { font-size: 30px; line-height: 1.05; }
+.brand-titles span { letter-spacing: 1.1px; font-size: 11px; }
+.text-jade { color: var(--brand-forest); }
+.membership-hero, .membership-dialog { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #172E45; }
+.membership-hero { padding: 20px; border: 1px solid #8CA8BE; border-radius: 19px; background: linear-gradient(145deg,#F4F9FE,#E2EDF8 75%); box-shadow: 0 8px 24px #225D9018; }
+.membership-eyebrow { color: #23638F; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+.membership-headline { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: clamp(24px,6vw,29px); font-weight: 700; line-height: 1.18; letter-spacing: -.7px; color: #193C5C; margin: 8px 0 9px; }
+.membership-description { font-size: 14px; line-height: 1.55; color: #445C71; }
+.membership-cta { font: 700 16px/1.35 'Plus Jakarta Sans',system-ui,sans-serif; min-height: 48px; width: 100%; padding: 12px 14px; display: inline-flex; justify-content: center; align-items: center; gap: 8px; border: 1px solid #23638F; border-radius: 12px; background: #78B6DB; color: #163524; cursor: pointer; text-decoration: none; transition: background .2s, box-shadow .2s; box-shadow: 0 4px 12px #23638F20; }
+.membership-cta:hover { background: #74B8E3; box-shadow: 0 5px 14px #23638F30; }
+.membership-cta:focus-visible, .membership-dialog :focus-visible, .membership-free:focus-visible { outline: 3px solid #23638F; outline-offset: 3px; }
+.membership-hero .membership-cta { margin-top: 16px; }
+.membership-note { font-size: 12px; color: #486176; line-height: 1.5; }
+.membership-free { font: 500 13px/1.5 'Plus Jakarta Sans',system-ui,sans-serif; color: #445C71; text-decoration: underline; text-underline-offset: 3px; background: transparent; border: 0; padding: 8px 4px; min-height: 44px; cursor: pointer; }
+.membership-dialog { position: fixed; inset: 0; margin: auto; max-width: 420px; width: calc(100% - 24px); max-height: calc(100% - 32px); max-height: calc(100dvh - 32px); overflow: auto; padding: 23px 20px 16px; border: 1.5px solid #849DB4; border-radius: 24px; background: #F3F9FD; box-shadow: 0 18px 70px #172E4555; overscroll-behavior: contain; }
+.membership-dialog::backdrop { background: #172E4588; backdrop-filter: blur(3px); }
+.membership-dialog[open] { animation: membership-appear .2s ease-out; }
+@keyframes membership-appear { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+.membership-close { display: grid; place-items: center; position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; background: transparent; border: 0; border-radius: 50%; color: #193C5C; cursor: pointer; font-size: 25px; }
+.membership-close:hover { background: #D8EBFA; }
+.membership-dialog .membership-eyebrow { padding-right: 35px; }
+.membership-dialog .membership-headline { margin-top: 10px; }
+.membership-plan { padding: 15px; border-radius: 15px; border: 1px solid #8CA8BE; background: #F9FCFE; margin-top: 12px; }
+.membership-plan--echo { border: 2px solid #23638F; background: linear-gradient(150deg,#F9FCFE,#E3F1FC); }
+.membership-plan--amplified { border: 1.5px solid #849DB4; background: linear-gradient(145deg,#E2EDF8,#FFF8EF); }
+.membership-plan-label { color: #23638F; font-size: 11px; letter-spacing: 1.2px; font-weight: 700; text-transform: uppercase; margin-bottom: 4px; }
+.membership-plan--amplified .membership-plan-label { color: #385771; }
+.membership-plan-title { font-size: 22px; line-height: 1.2; font-weight: 700; color: #193C5C; margin-bottom: 4px; }
+.membership-price { font-size: 30px; font-weight: 700; line-height: 1.25; color: #172E45; }
+.membership-price[data-unconfigured] { font-size: 14px; color: #445C71; }
+.membership-price small { font-size: 13px; font-weight: 500; }
+.membership-plan .membership-description { margin: 5px 0 11px; }
+.membership-plan--amplified .membership-cta { background: #23638F; color: #FFF8EF; border-color: #23638F; box-shadow: 0 3px 10px #23638F18; }
+.membership-plan--amplified .membership-cta:hover { background: #194E74; }
+.membership-footer { text-align: center; margin-top: 12px; }
+.membership-status { color: #193C5C; font-size: 13px; font-weight: 600; margin-top: 8px; }
+body:has(.membership-dialog[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .membership-dialog[open] { animation: none; } }
+/* Integrated membership screen and modal */
+.membership-banner{padding:20px;margin-bottom:18px;border:1px solid #849DB4;border-radius:18px;background:linear-gradient(145deg,#EBF4FC,#D8EBFA);box-shadow:0 5px 18px #193C5C14;}
+.membership-kicker,.membership-label{font-size:11px;letter-spacing:.1em;font-weight:700;text-transform:uppercase;color:#23638F;margin-bottom:6px;}
+.membership-banner h2,.membership-intro h1,.membership-dialog h2{font:700 26px/1.18 'Plus Jakarta Sans',Arial,sans-serif;color:#193C5C;margin:0 0 8px;letter-spacing:-.025em;}
+.membership-banner p:not(.membership-kicker):not(.membership-billing),.membership-intro>p:not(.membership-kicker),.membership-dialog-copy{font-size:14px;color:#445C71;margin-bottom:12px;}
+.membership-page,.membership-dialog-plans{display:grid;gap:14px;}.membership-intro{padding:8px 0 0;}
+.membership-card{border:1px solid #849DB4;border-radius:16px;padding:15px;background:#F3F9FD;color:#172E45;}.membership-echo{border:2px solid #23638F;background:#F1F8FD;}.membership-amplified{background:linear-gradient(150deg,#FFF8EF,#E3F1FC);}.membership-amplified .membership-label{color:#385771;}
+.membership-plan-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;margin-bottom:6px;}.membership-plan-heading h3{font:700 22px/1.25 'Plus Jakarta Sans',Arial,sans-serif;color:#193C5C;}.membership-price span{font-size:13px;font-weight:500;letter-spacing:0;color:#445C71;}
+.membership-description{font-size:14px;font-weight:600;margin-bottom:7px;}.membership-card ul{list-style:none;font-size:14px;line-height:1.45;display:grid;gap:4px;margin-bottom:12px;}.membership-card li{position:relative;padding-left:19px;}.membership-card li::before{content:'✓';position:absolute;left:0;color:#23638F;font-weight:700;}
+.membership-amplified .membership-cta{background:#23638F;color:white;}.membership-amplified .membership-cta:hover{background:#194E74;}.membership-cta:disabled{background:#D8E6F1;color:#445C71;border-color:#B99580;cursor:default;}
+.membership-billing{font-size:12px;color:#445C71;text-align:center;margin-top:7px;}.membership-free{padding:12px 14px;border:1px solid #A8C0D4;background:#E8F2FB;border-radius:12px;font-size:13px;color:#445C71;text-decoration:none;cursor:default;}.membership-free h3{font-size:15px;font-weight:600;margin-bottom:4px;}
+.membership-free-link{display:block;margin:10px auto 0;background:none;border:none;text-decoration:underline;color:#445C71;font:500 13px/1.4 'Plus Jakarta Sans',Arial,sans-serif;cursor:pointer;min-height:44px;padding:8px;}
+.membership-dialog h2,.membership-dialog .membership-kicker{padding-right:28px;}.membership-dialog-plans{gap:10px;}.membership-status:not(:empty){padding:10px 0;}.membership-free-link:focus-visible{outline:3px solid #23638F;outline-offset:2px;}
+#btn-draw-cards,.btn-primary,.btn-secondary{font-family:'Plus Jakarta Sans',Arial,sans-serif;}.text-gray-200,.text-gray-300{color:var(--text-main);}.text-black{color:#172E45;}.block{display:block;}.inline-flex{display:inline-flex;}.inline-block{display:inline-block;}.leading-relaxed{line-height:1.6;}.underline{text-decoration:underline;}.cursor-pointer{cursor:pointer;}.my-6{margin-block:1.5rem;}
+
+/* First-visit membership selection and persistent Whisper upgrade invitations */
+.membership-echo .membership-label { display:inline-flex; align-items:center; gap:5px; background:#23638F; color:#fff; border-radius:999px; padding:5px 10px; letter-spacing:.06em; font-size:11px; }
+.membership-free-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:4px; }
+.membership-free-heading strong { font-size:16px; color:#445C71; }
+.membership-free-link { width:100%; margin-top:4px; }
+.membership-reminder { display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:space-between; border:1px solid #849DB4; border-radius:14px; padding:12px; margin-bottom:16px; background:#E3F1FC; color:#193C5C; }
+.membership-reminder strong,.membership-reminder span { display:block; }
+.membership-reminder span { font-size:11px; margin-top:4px; }
+.membership-reminder .membership-cta { width:auto; flex-shrink:0; min-height:44px; font-size:13px; padding:8px 13px; }
+.membership-status:not(:empty) { position:sticky; top:0; z-index:2; background:#FFF8EF; border:1px solid #849DB4; border-radius:10px; margin:0 0 12px; padding:10px 12px; overflow-wrap:anywhere; }
+.membership-dialog { scroll-padding-top:90px; }
+/* DAZWMe brand lockup */
+.brand-titles h1 {
+  font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+  font-size: clamp(1.25rem, 5vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #193C5C;
+}
+
+.brand-titles span {
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: #70415A;
+}
+
+.brand-logo-circle {
+  background: linear-gradient(145deg, #FFF8EF, #E2EDF8);
+  color: #193C5C;
+}
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline-color: #225D90;
+}
