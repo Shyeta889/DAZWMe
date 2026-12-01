@@ -1,0 +1,5 @@
+# Static site: the deployable frontend lives in front-end/ and needs no build step.
+# The Python/FastAPI backend in this repo is not deployed by Netlify.
+[build]
+  command = ""
+  publish = "front-end"
