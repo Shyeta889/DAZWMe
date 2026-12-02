@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1E3527">
     <title>DAZWMe · Do Awesome Zhit With Me</title>
     <meta name="description" content="Find people who share your hobbies and are free when you are.">
 
@@ -14,25 +15,324 @@
     <!-- Brand fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allura&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Lilita+One&display=swap">
 
-    <!-- Our theme: overrides Bootstrap's variables with the DAZWMe palette -->
+    <!-- Our theme: forest greens, bark browns and gold, with faceted-gem accents -->
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+<!-- ===== Gem sprite: original faceted gem shapes, tinted with currentColor ===== -->
+<svg width="0" height="0" class="position-absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="gem-brilliant" viewBox="0 0 64 64">
+            <path fill="currentColor" d="M16 8h32l12 16-28 34L4 24z"/>
+            <path fill="#fff" opacity=".28" d="M22 8h20l4 16H18z"/>
+            <path fill="#fff" opacity=".55" d="M16 8h6l-4 16H4z"/>
+            <path fill="#1b140c" opacity=".14" d="M42 8h6l12 16H46z"/>
+            <path fill="#fff" opacity=".18" d="M4 24h14l14 34z"/>
+            <path fill="#1b140c" opacity=".28" d="M46 24h14L32 58z"/>
+            <path fill="#1b140c" opacity=".08" d="M18 24h28L32 58z"/>
+            <path fill="#fff" opacity=".9" d="M24 11l3 0-2 6-3 0z"/>
+            <path fill="none" stroke="#1b140c" stroke-opacity=".25" stroke-width="1.5" stroke-linejoin="round" d="M16 8h32l12 16-28 34L4 24z"/>
+        </symbol>
+        <symbol id="gem-octa" viewBox="0 0 64 64">
+            <path fill="currentColor" d="M20 4h24l16 16v24L44 60H20L4 44V20z"/>
+            <path fill="#fff" opacity=".4" d="M20 4h24l-6 14H26z"/>
+            <path fill="#fff" opacity=".22" d="M4 20 20 4l6 14-8 8z"/>
+            <path fill="#fff" opacity=".14" d="M4 20l14 6v12L4 44z"/>
+            <path fill="#1b140c" opacity=".12" d="M60 20 44 4l-6 14 8 8z"/>
+            <path fill="#1b140c" opacity=".18" d="M60 20l-14 6v12l14 6z"/>
+            <path fill="#1b140c" opacity=".26" d="M20 60h24l-6-14H26z"/>
+            <path fill="#1b140c" opacity=".16" d="M4 44l16 16 6-14-8-8zM60 44 44 60l-6-14 8-8z"/>
+            <path fill="#fff" opacity=".12" d="M26 18h12l8 8v12l-8 8H26l-8-8V26z"/>
+            <path fill="#fff" opacity=".85" d="M27 21h6l-3 4h-5z"/>
+            <path fill="none" stroke="#1b140c" stroke-opacity=".25" stroke-width="1.5" stroke-linejoin="round" d="M20 4h24l16 16v24L44 60H20L4 44V20z"/>
+        </symbol>
+        <symbol id="gem-crystal" viewBox="0 0 64 64">
+            <path fill="currentColor" d="M32 2l16 14v32L32 62 16 48V16z"/>
+            <path fill="#fff" opacity=".5" d="M32 2 16 16l16 8z"/>
+            <path fill="#fff" opacity=".16" d="M32 2l16 14-16 8z"/>
+            <path fill="#fff" opacity=".22" d="M16 16l16 8v38L16 48z"/>
+            <path fill="#1b140c" opacity=".22" d="M48 16l-16 8v38l16-14z"/>
+            <path fill="#fff" opacity=".85" d="M20 22l3 2v12l-3-2z"/>
+            <path fill="none" stroke="#1b140c" stroke-opacity=".25" stroke-width="1.5" stroke-linejoin="round" d="M32 2l16 14v32L32 62 16 48V16z"/>
+        </symbol>
+        <symbol id="sparkle" viewBox="0 0 64 64">
+            <path fill="currentColor" d="M32 0c2 19 11 28 32 32-21 4-30 13-32 32-2-19-11-28-32-32C21 28 30 19 32 0z"/>
+        </symbol>
+    </defs>
+</svg>
+
+<!-- ===== Loading ===== -->
+<div class="boot-screen" id="bootScreen" role="status">
+    <span class="brand-mark brand-mark-lg" aria-hidden="true"><svg class="brand-gem"><use href="#gem-brilliant"/></svg></span>
+    <div class="spinner-border text-primary mt-4" aria-hidden="true"></div>
+    <span class="visually-hidden">Loading DAZWMe…</span>
+</div>
+
+<!-- ===================================================================
+     Auth: log in / sign up / password reset
+     =================================================================== -->
+<section class="auth-screen" id="authScreen" hidden aria-labelledby="authTitle">
+    <div class="row g-0 min-vh-100">
+        <!-- Brand panel (large screens) -->
+        <div class="col-lg-6 d-none d-lg-flex auth-brand">
+            <div class="auth-brand-inner">
+                <div class="d-flex align-items-center gap-2 mb-5">
+                    <span class="brand-mark brand-mark-light" aria-hidden="true"><svg class="brand-gem"><use href="#gem-brilliant"/></svg></span>
+                    <span>
+                        <span class="brand-name text-white">DAZWMe</span>
+                        <small class="brand-tag brand-tag-light d-block">Do Awesome Zhit With Me</small>
+                    </span>
+                </div>
+                <h2 class="display-5 fw-bold text-white mb-4">Your hobbies.<br>Their free days.<br><span class="script script-light">Pure dazzle.</span></h2>
+                <ul class="list-unstyled auth-points">
+                    <li><i class="bi bi-heart-fill"></i>Save the hobbies you love</li>
+                    <li><i class="bi bi-calendar-check-fill"></i>Tell us which days you're free</li>
+                    <li><i class="bi bi-people-fill"></i>Meet people who match both</li>
+                </ul>
+                <div class="gem-cluster gem-cluster-auth" aria-hidden="true">
+                    <svg class="gem g1"><use href="#gem-brilliant"/></svg>
+                    <svg class="gem g2"><use href="#gem-crystal"/></svg>
+                    <svg class="gem g3"><use href="#gem-octa"/></svg>
+                    <svg class="sparkle s1"><use href="#sparkle"/></svg>
+                    <svg class="sparkle s2"><use href="#sparkle"/></svg>
+                    <svg class="sparkle s3"><use href="#sparkle"/></svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Forms -->
+        <div class="col-lg-6 d-flex align-items-center justify-content-center auth-form-col">
+            <div class="auth-card-wrap">
+                <div class="d-flex d-lg-none align-items-center justify-content-center gap-2 mb-4">
+                    <span class="brand-mark" aria-hidden="true"><svg class="brand-gem"><use href="#gem-brilliant"/></svg></span>
+                    <span>
+                        <span class="brand-name">DAZWMe</span>
+                        <small class="brand-tag d-block">Do Awesome Zhit With Me</small>
+                    </span>
+                </div>
+
+                <div class="card border-0 shadow-sm auth-card">
+                    <div class="card-body p-4 p-sm-5">
+                        <!-- Log in + sign up tabs -->
+                        <div id="authPane-main">
+                            <h1 class="h3 fw-bold mb-1" id="authTitle">Welcome</h1>
+                            <p class="text-body-secondary mb-4">Log in, or create an account to join the test data.</p>
+
+                            <ul class="nav nav-pills nav-fill auth-tabs mb-4" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" id="tab-login" data-bs-toggle="pill" data-bs-target="#pane-login"
+                                            type="button" role="tab" aria-controls="pane-login" aria-selected="true">Log in</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="tab-signup" data-bs-toggle="pill" data-bs-target="#pane-signup"
+                                            type="button" role="tab" aria-controls="pane-signup" aria-selected="false">Sign up</button>
+                                </li>
+                            </ul>
+
+                            <div class="alert d-none" id="authAlert" role="alert"></div>
+
+                            <div class="tab-content">
+                                <form class="tab-pane fade show active" id="pane-login" role="tabpanel" aria-labelledby="tab-login" novalidate>
+                                    <div class="form-floating mb-3">
+                                        <input type="email" class="form-control" id="loginEmail" name="email" placeholder="you@example.com" autocomplete="email" required>
+                                        <label for="loginEmail">Email</label>
+                                    </div>
+                                    <div class="form-floating mb-2 password-field">
+                                        <input type="password" class="form-control" id="loginPassword" name="password" placeholder="Password" autocomplete="current-password" required>
+                                        <label for="loginPassword">Password</label>
+                                        <button type="button" class="btn btn-reveal" data-reveal="loginPassword" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                                    </div>
+                                    <div class="text-end mb-4">
+                                        <a href="#" class="small fw-semibold" data-auth-pane="forgot">Forgot password?</a>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                                        <span class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>Log in
+                                    </button>
+                                </form>
+
+                                <form class="tab-pane fade" id="pane-signup" role="tabpanel" aria-labelledby="tab-signup" novalidate>
+                                    <div class="form-floating mb-3">
+                                        <input type="text" class="form-control" id="signupName" name="name" placeholder="Your name" autocomplete="name" required maxlength="100">
+                                        <label for="signupName">Full name</label>
+                                    </div>
+                                    <div class="form-floating mb-3">
+                                        <input type="email" class="form-control" id="signupEmail" name="email" placeholder="you@example.com" autocomplete="email" required>
+                                        <label for="signupEmail">Email</label>
+                                    </div>
+                                    <div class="form-floating mb-1 password-field">
+                                        <input type="password" class="form-control" id="signupPassword" name="password" placeholder="Password" autocomplete="new-password" required minlength="8">
+                                        <label for="signupPassword">Password</label>
+                                        <button type="button" class="btn btn-reveal" data-reveal="signupPassword" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                                    </div>
+                                    <div class="form-text mb-4">At least 8 characters.</div>
+                                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                                        <span class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>Create account
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Forgot password -->
+                        <form id="authPane-forgot" hidden novalidate>
+                            <button type="button" class="btn btn-link px-0 mb-3 text-decoration-none" data-auth-pane="main"><i class="bi bi-arrow-left me-1"></i>Back to log in</button>
+                            <h1 class="h3 fw-bold mb-1">Reset your password</h1>
+                            <p class="text-body-secondary mb-4">We'll email you a link to choose a new one.</p>
+                            <div class="alert d-none" id="forgotAlert" role="alert"></div>
+                            <div class="form-floating mb-4">
+                                <input type="email" class="form-control" id="forgotEmail" placeholder="you@example.com" autocomplete="email" required>
+                                <label for="forgotEmail">Email</label>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-lg w-100">
+                                <span class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>Send reset link
+                            </button>
+                        </form>
+
+                        <!-- Confirm email -->
+                        <div id="authPane-confirm" hidden class="text-center">
+                            <div class="confirm-icon mb-3"><i class="bi bi-envelope-heart"></i></div>
+                            <h1 class="h3 fw-bold mb-2">Check your inbox</h1>
+                            <p class="text-body-secondary mb-4">We sent a confirmation link to <strong id="confirmEmail"></strong>. Open it on this device to finish signing up and join the test data.</p>
+                            <button type="button" class="btn btn-outline-primary w-100" data-auth-pane="main">Back to log in</button>
+                        </div>
+
+                        <!-- Set a new password (from recovery email) -->
+                        <form id="authPane-reset" hidden novalidate>
+                            <h1 class="h3 fw-bold mb-1">Choose a new password</h1>
+                            <p class="text-body-secondary mb-4">You're signed in. Set a new password to continue.</p>
+                            <div class="alert d-none" id="resetAlert" role="alert"></div>
+                            <div class="form-floating mb-4 password-field">
+                                <input type="password" class="form-control" id="resetPassword" placeholder="New password" autocomplete="new-password" required minlength="8">
+                                <label for="resetPassword">New password</label>
+                                <button type="button" class="btn btn-reveal" data-reveal="resetPassword" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-lg w-100">
+                                <span class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>Save password
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="text-center mt-4">
+                    <span class="text-body-secondary small">Just looking?</span>
+                    <button type="button" class="btn btn-link btn-sm fw-semibold" id="startDemo">Explore the demo as Alex<i class="bi bi-arrow-right ms-1"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================================================================
+     Onboarding: add yourself to the test data
+     =================================================================== -->
+<section class="onboarding-screen" id="onboardingScreen" hidden aria-labelledby="onboardTitle">
+    <nav class="navbar app-navbar sticky-top">
+        <div class="container">
+            <span class="navbar-brand d-flex align-items-center gap-2">
+                <span class="brand-mark" aria-hidden="true"><svg class="brand-gem"><use href="#gem-brilliant"/></svg></span>
+                <span class="brand-name">DAZWMe</span>
+            </span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-logout><i class="bi bi-box-arrow-right me-1"></i>Log out</button>
+        </div>
+    </nav>
+
+    <div class="container py-4 py-md-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-9 col-xl-8">
+                <p class="eyebrow mb-1">Step 2 of 2</p>
+                <h1 class="h2 fw-bold mb-2" id="onboardTitle">Join the test data</h1>
+                <p class="text-body-secondary mb-4">Signed in as <strong id="onboardEmail"></strong>. Fill in your profile and you'll be added alongside the sample users, so others can match with you.</p>
+
+                <form id="onboardForm" class="card border-0 shadow-sm" novalidate>
+                    <div class="card-body p-3 p-sm-4 p-md-5">
+                        <div class="alert alert-danger d-none" id="onboardAlert" role="alert"></div>
+
+                        <h2 class="form-section-title"><span>1</span>About you</h2>
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6">
+                                <label class="form-label" for="obFirst">First name</label>
+                                <input class="form-control" id="obFirst" name="firstName" autocomplete="given-name" required maxlength="50">
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="obLast">Last name</label>
+                                <input class="form-control" id="obLast" name="lastName" autocomplete="family-name" required maxlength="50">
+                            </div>
+                            <div class="col-sm-7">
+                                <label class="form-label" for="obUsername">Username</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">@</span>
+                                    <input class="form-control" id="obUsername" name="username" autocomplete="username" required
+                                           minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" aria-describedby="obUsernameHelp">
+                                </div>
+                                <div class="form-text" id="obUsernameHelp">Letters, numbers and underscores.</div>
+                            </div>
+                            <div class="col-sm-5">
+                                <label class="form-label" for="obZip">ZIP code <span class="text-body-secondary fw-normal">(optional)</span></label>
+                                <input class="form-control" id="obZip" name="zipCode" inputmode="numeric" autocomplete="postal-code" maxlength="10">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label d-flex justify-content-between" for="obBio">
+                                    <span>Short bio <span class="text-body-secondary fw-normal">(optional)</span></span>
+                                    <small class="text-body-secondary" id="obBioCount">0 / 280</small>
+                                </label>
+                                <textarea class="form-control" id="obBio" name="bio" rows="3" maxlength="280" placeholder="What do you love doing?"></textarea>
+                            </div>
+                        </div>
+
+                        <h2 class="form-section-title"><span>2</span>Hobbies you're into</h2>
+                        <div class="d-flex flex-wrap gap-2 mb-4" id="obHobbies" role="group" aria-label="Hobbies"></div>
+
+                        <h2 class="form-section-title"><span>3</span>Days you're usually free</h2>
+                        <div class="day-grid mb-4" id="obDays"></div>
+
+                        <div class="d-flex flex-column-reverse flex-sm-row gap-2 justify-content-between align-items-sm-center pt-2 border-top">
+                            <small class="text-body-secondary pt-3"><i class="bi bi-shield-check me-1"></i>Only your first name, last initial, hobbies and free days are shown to others.</small>
+                            <button type="submit" class="btn btn-primary btn-lg mt-3">
+                                <span class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>Add me to the test data
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================================================================
+     Main app
+     =================================================================== -->
+<div id="appShell" hidden>
+
+<!-- Demo banner -->
+<div class="demo-banner" id="demoBanner" hidden>
+    <div class="container d-flex flex-wrap align-items-center justify-content-center gap-2 py-2 small">
+        <span><i class="bi bi-eye me-1"></i>Demo mode: you're viewing the test data as Alex. Changes aren't saved.</span>
+        <button type="button" class="btn btn-sm btn-light fw-semibold py-0" data-logout>Log in or sign up</button>
+    </div>
+</div>
+
 <!-- ===== Top navbar ===== -->
-<nav class="navbar navbar-expand-lg sticky-top app-navbar">
-    <div class="container">
-        <a class="navbar-brand d-flex align-items-center gap-2" href="#" data-view="discover">
-            <span class="brand-mark" aria-hidden="true">D</span>
+<nav class="navbar sticky-top app-navbar">
+    <div class="container flex-nowrap">
+        <a class="navbar-brand d-flex align-items-center gap-2 me-2" href="#" data-view="discover">
+            <span class="brand-mark" aria-hidden="true"><svg class="brand-gem"><use href="#gem-brilliant"/></svg></span>
             <span>
                 <span class="brand-name">DAZWMe</span>
-                <small class="brand-tag d-block">Do Awesome Zhit With Me</small>
+                <small class="brand-tag d-none d-sm-block">Do Awesome Zhit With Me</small>
             </span>
         </a>
 
-        <div class="d-flex align-items-center gap-2 order-lg-last">
+        <!-- Primary links: large screens only (phones use the bottom tab bar) -->
+        <ul class="navbar-nav flex-row d-none d-lg-flex mx-auto gap-1">
+            <li class="nav-item"><a class="nav-link active" href="#" data-view="discover"><i class="bi bi-compass me-1"></i>Discover</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" data-view="people"><i class="bi bi-people me-1"></i>People</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" data-view="messages"><i class="bi bi-chat-heart me-1"></i>Messages</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" data-view="availability"><i class="bi bi-calendar-week me-1"></i>Availability</a></li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-1 gap-sm-2 ms-auto ms-lg-0">
             <button class="btn btn-icon position-relative" type="button" data-bs-toggle="offcanvas"
                     data-bs-target="#notificationsPanel" aria-controls="notificationsPanel" aria-label="Notifications">
                 <i class="bi bi-bell"></i>
@@ -41,29 +341,21 @@
             </button>
             <div class="dropdown">
                 <button class="btn btn-icon p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
-                    <span class="avatar avatar-sm" id="meAvatar">AR</span>
+                    <span class="avatar avatar-sm" id="meAvatar"></span>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                    <li><h6 class="dropdown-header" id="meName">Alex Rivera</h6></li>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm account-menu">
+                    <li class="px-3 pt-2 pb-1">
+                        <div class="fw-bold" id="meName"></div>
+                        <div class="small text-body-secondary text-truncate" id="meEmail"></div>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item" href="#" data-view="profile"><i class="bi bi-person me-2"></i>My profile</a></li>
                     <li><a class="dropdown-item" href="#" data-view="availability"><i class="bi bi-calendar-week me-2"></i>Availability</a></li>
                     <li><hr class="dropdown-divider"></li>
-                    <li><span class="dropdown-item-text small text-body-secondary">Demo mode: sample data only</span></li>
+                    <li><span class="dropdown-item-text small text-body-secondary" id="modeNote"></span></li>
+                    <li><button type="button" class="dropdown-item text-danger" data-logout id="logoutItem"><i class="bi bi-box-arrow-right me-2"></i>Log out</button></li>
                 </ul>
             </div>
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-                    aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-        </div>
-
-        <div class="collapse navbar-collapse" id="mainNav">
-            <ul class="navbar-nav mx-lg-auto gap-lg-1">
-                <li class="nav-item"><a class="nav-link active" href="#" data-view="discover"><i class="bi bi-compass me-1"></i>Discover</a></li>
-                <li class="nav-item"><a class="nav-link" href="#" data-view="people"><i class="bi bi-people me-1"></i>People</a></li>
-                <li class="nav-item"><a class="nav-link" href="#" data-view="messages"><i class="bi bi-chat-heart me-1"></i>Messages</a></li>
-                <li class="nav-item"><a class="nav-link" href="#" data-view="availability"><i class="bi bi-calendar-week me-1"></i>Availability</a></li>
-            </ul>
         </div>
     </div>
 </nav>
@@ -73,19 +365,27 @@
     <!-- ===== Discover: hobbies ===== -->
     <section class="view" id="view-discover" aria-labelledby="discoverTitle">
         <div class="hero rounded-4 p-4 p-md-5 mb-4">
+            <div class="gem-cluster gem-cluster-hero" aria-hidden="true">
+                <svg class="gem g1"><use href="#gem-brilliant"/></svg>
+                <svg class="gem g2"><use href="#gem-crystal"/></svg>
+                <svg class="gem g3"><use href="#gem-octa"/></svg>
+                <svg class="sparkle s1"><use href="#sparkle"/></svg>
+                <svg class="sparkle s2"><use href="#sparkle"/></svg>
+                <svg class="sparkle s3"><use href="#sparkle"/></svg>
+            </div>
             <div class="row align-items-center g-4">
                 <div class="col-lg-7">
-                    <p class="eyebrow mb-2">Hey <span id="heroName">Alex</span> 👋</p>
-                    <h1 class="display-5 fw-bold mb-3" id="discoverTitle">What do you want to <span class="script">do</span> this week?</h1>
+                    <p class="eyebrow mb-2"><svg class="eyebrow-sparkle" aria-hidden="true"><use href="#sparkle"/></svg>Hey <span id="heroName"></span></p>
+                    <h1 class="hero-title fw-bold mb-3" id="discoverTitle">What do you want to <span class="script">do</span> this week?</h1>
                     <p class="lead mb-4 text-body-secondary">Save the hobbies you love and we'll line you up with people who share them and are free on the same days.</p>
-                    <div class="d-flex flex-wrap gap-2">
+                    <div class="d-grid d-sm-flex flex-wrap gap-2">
                         <a href="#" class="btn btn-primary btn-lg" data-view="people"><i class="bi bi-stars me-1"></i>Find my people</a>
                         <a href="#" class="btn btn-outline-primary btn-lg" data-view="availability">Set my week</a>
                     </div>
                 </div>
                 <div class="col-lg-5">
-                    <div class="row g-3 text-center">
-                        <div class="col-4"><div class="stat-tile"><div class="stat-num" id="statSaved">0</div><div class="stat-label">Saved</div></div></div>
+                    <div class="row g-2 g-sm-3 text-center">
+                        <div class="col-4"><div class="stat-tile"><div class="stat-num" id="statSaved">0</div><div class="stat-label">Gems saved</div></div></div>
                         <div class="col-4"><div class="stat-tile"><div class="stat-num" id="statFree">0</div><div class="stat-label">Free days</div></div></div>
                         <div class="col-4"><div class="stat-tile"><div class="stat-num" id="statMatches">0</div><div class="stat-label">Matches</div></div></div>
                     </div>
@@ -95,27 +395,35 @@
 
         <div class="d-flex flex-column flex-md-row gap-3 align-items-md-center justify-content-between mb-3">
             <h2 class="h4 fw-bold mb-0">Browse hobbies</h2>
-            <div class="d-flex flex-column flex-sm-row gap-2">
+            <div class="search-box">
                 <div class="input-group">
                     <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
                     <input type="search" class="form-control" id="hobbySearch" placeholder="Search hobbies" aria-label="Search hobbies">
                 </div>
             </div>
         </div>
-        <div class="d-flex flex-wrap gap-2 mb-4" id="categoryFilters" role="group" aria-label="Filter by category"></div>
+        <div class="chip-row mb-4" id="categoryFilters" role="group" aria-label="Filter by category"></div>
         <div class="row g-3" id="hobbyGrid"></div>
     </section>
 
-    <!-- ===== People: matches ===== -->
+    <!-- ===== People: matches + everyone in the test data ===== -->
     <section class="view d-none" id="view-people" aria-labelledby="peopleTitle">
-        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
             <div>
-                <h1 class="h2 fw-bold mb-1" id="peopleTitle">People for you</h1>
-                <p class="text-body-secondary mb-0">Ranked by shared hobbies and overlapping free days.</p>
+                <h1 class="h2 fw-bold mb-1" id="peopleTitle">People</h1>
+                <p class="text-body-secondary mb-0" id="peopleSubtitle">Ranked by shared hobbies and overlapping free days.</p>
             </div>
-            <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" role="switch" id="onlyOverlap">
-                <label class="form-check-label" for="onlyOverlap">Only people free when I am</label>
+            <div class="d-flex flex-column flex-sm-row gap-2 gap-sm-3 align-items-sm-center">
+                <div class="btn-group segmented" role="group" aria-label="People list">
+                    <input type="radio" class="btn-check" name="peopleTab" id="peopleTabMatches" value="matches" checked>
+                    <label class="btn btn-outline-primary" for="peopleTabMatches">For you</label>
+                    <input type="radio" class="btn-check" name="peopleTab" id="peopleTabAll" value="all">
+                    <label class="btn btn-outline-primary" for="peopleTabAll">Everyone <span class="badge rounded-pill ms-1" id="peopleCount">0</span></label>
+                </div>
+                <div class="form-check form-switch mb-0" id="overlapSwitch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="onlyOverlap">
+                    <label class="form-check-label" for="onlyOverlap">Free when I am</label>
+                </div>
             </div>
         </div>
         <div class="row g-3" id="peopleGrid"></div>
@@ -123,16 +431,20 @@
 
     <!-- ===== Messages ===== -->
     <section class="view d-none" id="view-messages" aria-labelledby="messagesTitle">
-        <h1 class="h2 fw-bold mb-4" id="messagesTitle">Messages</h1>
-        <div class="card chat-card border-0 shadow-sm overflow-hidden">
-            <div class="row g-0">
-                <div class="col-md-4 border-end conversation-col">
+        <h1 class="h2 fw-bold mb-1" id="messagesTitle">Messages</h1>
+        <p class="text-body-secondary small mb-4"><i class="bi bi-info-circle me-1"></i>Chat preview: messages stay in this browser tab and aren't saved yet.</p>
+        <div class="card chat-card border-0 shadow-sm overflow-hidden" id="chatCard">
+            <div class="row g-0 h-100">
+                <div class="col-md-5 col-lg-4 border-end conversation-col">
                     <div class="list-group list-group-flush" id="conversationList"></div>
                 </div>
-                <div class="col-md-8 d-flex flex-column">
-                    <div class="chat-header px-3 py-3 border-bottom d-flex align-items-center gap-2" id="chatHeader"></div>
+                <div class="col-md-7 col-lg-8 d-flex flex-column chat-pane">
+                    <div class="chat-header px-3 py-3 border-bottom d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-icon d-md-none flex-shrink-0" id="chatBack" aria-label="Back to conversations"><i class="bi bi-arrow-left"></i></button>
+                        <div class="d-flex align-items-center gap-2 min-w-0" id="chatHeader"></div>
+                    </div>
                     <div class="chat-body flex-grow-1 p-3" id="chatBody" aria-live="polite"></div>
-                    <form class="chat-input p-3 border-top" id="chatForm" autocomplete="off">
+                    <form class="chat-input p-2 p-sm-3 border-top" id="chatForm" autocomplete="off">
                         <div class="input-group">
                             <input type="text" class="form-control" id="chatText" placeholder="Write a message…" aria-label="Message" required>
                             <button class="btn btn-primary" type="submit"><i class="bi bi-send-fill"></i><span class="visually-hidden">Send</span></button>
@@ -150,16 +462,16 @@
                 <h1 class="h2 fw-bold mb-1" id="availabilityTitle">My week</h1>
                 <p class="text-body-secondary mb-4">Tap the days you're usually free. We use this to match you with people.</p>
                 <div class="card border-0 shadow-sm">
-                    <div class="card-body p-4">
+                    <div class="card-body p-3 p-sm-4">
                         <form id="availabilityForm">
                             <div class="day-grid mb-4" id="dayGrid"></div>
-                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                            <div class="d-flex flex-column flex-sm-row gap-3 justify-content-between align-items-stretch align-items-sm-center">
                                 <div class="btn-group" role="group" aria-label="Quick presets">
                                     <button type="button" class="btn btn-outline-secondary btn-sm" data-preset="weekends">Weekends</button>
                                     <button type="button" class="btn btn-outline-secondary btn-sm" data-preset="weekdays">Weekdays</button>
                                     <button type="button" class="btn btn-outline-secondary btn-sm" data-preset="none">Clear</button>
                                 </div>
-                                <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Save availability</button>
+                                <button type="submit" class="btn btn-primary"><span class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span><i class="bi bi-check2-circle me-1"></i>Save availability</button>
                             </div>
                         </form>
                     </div>
@@ -174,19 +486,20 @@
             <div class="col-lg-8">
                 <div class="card border-0 shadow-sm profile-card overflow-hidden">
                     <div class="profile-cover"></div>
-                    <div class="card-body px-4 pb-4">
-                        <div class="d-flex align-items-end gap-3 profile-head">
-                            <span class="avatar avatar-xl" id="profileAvatar">AR</span>
-                            <div class="pb-2">
-                                <h1 class="h3 fw-bold mb-0" id="profileTitle">Alex Rivera</h1>
-                                <span class="text-body-secondary" id="profileHandle">@demo_alex</span>
+                    <div class="card-body px-3 px-sm-4 pb-4">
+                        <div class="d-flex flex-column flex-sm-row align-items-center align-items-sm-end gap-2 gap-sm-3 profile-head text-center text-sm-start">
+                            <span class="avatar avatar-xl" id="profileAvatar"></span>
+                            <div class="pb-sm-2 min-w-0">
+                                <h1 class="h3 fw-bold mb-0" id="profileTitle"></h1>
+                                <span class="text-body-secondary" id="profileHandle"></span>
                             </div>
                         </div>
                         <p class="mt-3 mb-4" id="profileBio"></p>
                         <h2 class="h6 text-uppercase text-body-secondary fw-bold small">Saved hobbies</h2>
                         <div class="d-flex flex-wrap gap-2 mb-4" id="profileHobbies"></div>
                         <h2 class="h6 text-uppercase text-body-secondary fw-bold small">Free on</h2>
-                        <div class="d-flex flex-wrap gap-2" id="profileDays"></div>
+                        <div class="d-flex flex-wrap gap-2 mb-4" id="profileDays"></div>
+                        <div class="test-data-card" id="profileRecord"></div>
                     </div>
                 </div>
             </div>
@@ -200,6 +513,7 @@
     <a href="#" class="tab" data-view="people"><i class="bi bi-people"></i><span>People</span></a>
     <a href="#" class="tab" data-view="messages"><i class="bi bi-chat-heart"></i><span>Chats</span></a>
     <a href="#" class="tab" data-view="availability"><i class="bi bi-calendar-week"></i><span>Week</span></a>
+    <a href="#" class="tab" data-view="profile"><i class="bi bi-person-circle"></i><span>Me</span></a>
 </nav>
 
 <!-- ===== Notifications offcanvas ===== -->
@@ -215,7 +529,7 @@
 
 <!-- ===== Person detail modal ===== -->
 <div class="modal fade" id="personModal" tabindex="-1" aria-labelledby="personModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
         <div class="modal-content border-0">
             <div class="modal-header border-0 pb-0">
                 <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -224,6 +538,8 @@
         </div>
     </div>
 </div>
+
+</div><!-- /#appShell -->
 
 <!-- ===== Toasts ===== -->
 <div class="toast-container position-fixed bottom-0 end-0 p-3 toast-stack">
@@ -238,6 +554,6 @@
 <!-- Bootstrap JS bundle (includes Popper for dropdowns) -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
-<script src="script.js"></script>
+<script type="module" src="script.js"></script>
 </body>
 </html>
