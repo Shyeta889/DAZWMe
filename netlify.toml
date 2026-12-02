@@ -1,7 +1,8 @@
 # The static Bootstrap front end lives in front-end/ and needs no build step.
 # API routes under /api/* run on the Netlify Server in netlify/server/index.ts,
 # backed by Netlify Database (schema in db/schema.ts, migrations in
-# netlify/database/migrations). Log-in uses Netlify Identity.
+# netlify/database/migrations). Log-in uses Netlify Identity and profile
+# photos are stored in Netlify Blobs.
 # The Python/FastAPI backend in this repo is not deployed by Netlify.
 [build]
   command = ""

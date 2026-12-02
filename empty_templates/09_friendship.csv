@@ -1,1 +1,1 @@
-user_id,friend_id,f_request_id,created_at
+user_id,friend_id,f_request_id,conversation_id,created_at

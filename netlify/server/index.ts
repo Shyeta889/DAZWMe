@@ -1,23 +1,56 @@
-// DAZWMe API (Netlify Server).
-// Serves the test dataset stored in Netlify Database and lets people who
-// log in with Netlify Identity add themselves to it.
+// DAZWMe API (Netlify Server), backed by Netlify Database.
+// People log in with Netlify Identity, build a profile, then search for matches
+// who share a hobby, live in the same area and are free in the same time slot.
+// Every rule below is checked here on the server, so the page can't skip them.
 //
-//   GET  /api/catalog            hobby categories + hobbies (public)
-//   GET  /api/people             everyone in the test data, public fields only (public)
-//   GET  /api/me                 the logged-in person's record (or joined: false)
-//   POST /api/me                 join the test data (creates user, profile, availability, hobbies)
-//   PUT  /api/me/availability    replace free days
-//   PUT  /api/me/hobbies         replace saved hobbies
-//   POST /api/friend-requests    send a friend request
+// Profile
+//   GET    /api/catalog                          hobby categories + hobbies (public)
+//   GET    /api/me                               my record, profile status and Hi Gem allowance
+//   POST   /api/me                               build my profile (join)
+//   PUT    /api/me                               edit my profile
+//   DELETE /api/me                               delete my account and everything tied to it
+//   PUT    /api/me/availability                  replace my free time slots
+//   POST   /api/me/hobbies/:hobbyId              add a hobby
+//   DELETE /api/me/hobbies/:hobbyId              remove a hobby
+//   POST   /api/me/photo                         upload a profile photo (stored in Netlify Blobs)
+//   DELETE /api/me/photo                         remove my photo
+//   GET    /api/photos/:key                      serve a profile photo
+// Search
+//   GET    /api/matches?hobby=&zip=&area=&day=&slot=   database search for matches
+// Invites
+//   GET    /api/invites                          incoming + sent friend requests and Hi Gems
+//   POST   /api/friend-requests                  send a friend request
+//   POST   /api/friend-requests/:id/accept       accept (makes you friends + opens a chat)
+//   POST   /api/friend-requests/:id/decline      decline
+//   DELETE /api/friend-requests/:id              delete my request (only after 3 days with no response)
+//   POST   /api/hi-gems                          send a Hi Gem (3 per calendar month)
+//   POST   /api/hi-gems/:id/reply                reply (makes you friends + opens a chat)
+// Messages (friends only)
+//   GET    /api/conversations
+//   GET    /api/conversations/:id/messages?after=
+//   POST   /api/conversations/:id/messages
+// Notifications
+//   GET    /api/notifications
+//   POST   /api/notifications/read
+//
+// Read-only demo: GET requests with ?demo=1 and no login act as the sample user Alex
+// and only ever show the fictional sample users.
+import { getStore } from "@netlify/blobs";
 import type { Config } from "@netlify/server";
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import {
   appUser,
+  conversation,
+  conversationParticipant,
   db,
+  directConversation,
   friendRequest,
+  friendship,
   hobby,
   hobbyCategory,
-  userAvailability,
+  message,
+  notification,
+  userAvailabilitySlot,
   userBlock,
   userHobby,
   userProfile,
@@ -25,9 +58,22 @@ import {
 
 export const config: Config = { path: "/api/*" };
 
+/* ---------- Constants ---------- */
+
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
+const SLOTS = ["morning", "afternoon", "night"] as const;
 type Day = (typeof DAYS)[number];
-type Availability = Record<Day, boolean>;
+type Slot = (typeof SLOTS)[number];
+
+const HI_GEM_LIMIT = 3; // per calendar month (UTC)
+const HI_GEM_TTL_DAYS = 7; // a Hi Gem expires after 7 days with no reply
+const REQUEST_DELETE_AFTER_DAYS = 3; // a friend request can be deleted after 3 days with no response
+const DAY_MS = 86_400_000;
+const DEMO_USER_ID = "d5000000-0000-4000-8000-000000000001"; // Alex, from sample_data
+const PHOTO_MAX_BYTES = 2_000_000;
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Exec = typeof db | Tx;
 
 class HttpError extends Error {
   status: number;
@@ -39,6 +85,15 @@ class HttpError extends Error {
 
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+
+// Run a raw SQL query (values are always sent as parameters, never pasted into the SQL text).
+async function rows<T>(exec: Exec, query: SQL): Promise<T[]> {
+  const result = (await exec.execute(query)) as unknown as { rows?: T[] } | T[];
+  return Array.isArray(result) ? result : (result.rows ?? []);
+}
+
+const photoUrl = (key: string | null | undefined) => (key ? `/api/photos/${key}` : null);
+const photos = () => getStore("profile-photos");
 
 /* ---------- Auth: verify the Netlify Identity token ---------- */
 
@@ -91,10 +146,42 @@ async function requireIdentity(req: Request): Promise<IdentityUser> {
   return identity;
 }
 
-// Writes are authenticated by cookie, so only accept same-origin JSON requests.
-function assertSameOriginJson(req: Request) {
+async function memberId(identity: IdentityUser): Promise<string | null> {
+  const [u] = await db.select({ id: appUser.userId }).from(appUser).where(eq(appUser.identityId, identity.id)).limit(1);
+  return u?.id ?? null;
+}
+
+interface Viewer {
+  userId: string;
+  demo: boolean;
+}
+
+// Who is asking. Logged-in members act as themselves; read-only GETs with ?demo=1 act as Alex.
+async function viewer(req: Request, { allowDemo = false } = {}): Promise<Viewer> {
+  const identity = await currentIdentity(req);
+  if (identity) {
+    const id = await memberId(identity);
+    if (!id) throw new HttpError(409, "Build your profile first.");
+    return { userId: id, demo: false };
+  }
+  if (allowDemo && req.method === "GET" && new URL(req.url).searchParams.get("demo") === "1") {
+    return { userId: DEMO_USER_ID, demo: true };
+  }
+  throw new HttpError(401, "Please log in first.");
+}
+
+async function member(req: Request): Promise<string> {
+  return (await viewer(req)).userId;
+}
+
+// Writes are authenticated by cookie, so only accept same-origin requests.
+function assertSameOrigin(req: Request) {
   const origin = req.headers.get("origin");
   if (origin && origin !== new URL(req.url).origin) throw new HttpError(403, "Cross-site request refused.");
+}
+
+function assertSameOriginJson(req: Request) {
+  assertSameOrigin(req);
   if (!(req.headers.get("content-type") ?? "").includes("application/json")) {
     throw new HttpError(415, "Send JSON.");
   }
@@ -122,9 +209,51 @@ function cleanText(value: unknown, field: string, { min = 0, max = 100, required
   return text;
 }
 
-function cleanAvailability(value: unknown): Availability {
-  const src = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
-  return Object.fromEntries(DAYS.map((d) => [d, src[d] === true])) as Availability;
+// Keeps line breaks (for chat messages and greetings).
+function cleanMessage(value: unknown, field: string, max: number): string {
+  const text = typeof value === "string" ? value.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim() : "";
+  if (!text) throw new HttpError(400, `${field} can't be empty.`);
+  if (text.length > max) throw new HttpError(400, `${field} must be ${max} characters or fewer.`);
+  return text;
+}
+
+function cleanUuid(value: unknown, what = "record"): string {
+  if (typeof value !== "string" || !UUID_RE.test(value)) throw new HttpError(400, `That ${what} ID isn't valid.`);
+  return value.toLowerCase();
+}
+
+function cleanZip(value: unknown, required = true): string {
+  const zip = typeof value === "string" ? value.trim() : "";
+  if (!zip && !required) return "";
+  if (!/^\d{5}(-\d{4})?$/.test(zip)) throw new HttpError(400, "Enter a 5-digit ZIP code.");
+  return zip;
+}
+
+function cleanPhone(value: unknown): string {
+  const phone = cleanText(value, "Phone number", { required: true, max: 25 });
+  const digits = phone.replace(/\D/g, "");
+  if (!/^[+()\-.\s0-9]+$/.test(phone) || digits.length < 10 || digits.length > 15) {
+    throw new HttpError(400, "Enter a phone number with at least 10 digits.");
+  }
+  return phone;
+}
+
+const isDay = (v: unknown): v is Day => DAYS.includes(v as Day);
+const isSlot = (v: unknown): v is Slot => SLOTS.includes(v as Slot);
+
+// Slots arrive as ["saturday:morning", ...].
+function cleanSlots(value: unknown): { dayOfWeek: Day; timeSlot: Slot }[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const out: { dayOfWeek: Day; timeSlot: Slot }[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") continue;
+    const [day, slot] = item.split(":");
+    if (!isDay(day) || !isSlot(slot) || seen.has(item)) continue;
+    seen.add(item);
+    out.push({ dayOfWeek: day, timeSlot: slot });
+  }
+  return out;
 }
 
 async function cleanHobbyIds(value: unknown): Promise<string[]> {
@@ -135,248 +264,1090 @@ async function cleanHobbyIds(value: unknown): Promise<string[]> {
   return found.map((h) => h.id);
 }
 
-/* ---------- Queries ---------- */
+function cleanProfile(body: Record<string, unknown>) {
+  const firstName = cleanText(body.firstName, "First name", { required: true, max: 50 });
+  const lastName = cleanText(body.lastName, "Last name", { required: true, max: 50 });
+  const phone = cleanPhone(body.phone);
+  const streetAddress = cleanText(body.streetAddress, "Street address", { required: true, min: 3, max: 100 });
+  const city = cleanText(body.city, "City", { required: true, max: 60 });
+  const state = cleanText(body.state, "State", { required: true, min: 2, max: 30 });
+  const zipCode = cleanZip(body.zipCode);
+  const bio = cleanText(body.bio, "Bio", { max: 280 });
+  return { firstName, lastName, phone, streetAddress, city, state, zipCode, bio };
+}
+
+/* ---------- Shared queries ---------- */
+
+function monthWindow(now = new Date()) {
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  return { start, next };
+}
+
+async function hiGemAllowance(exec: Exec, userId: string) {
+  const { start, next } = monthWindow();
+  const [{ used }] = await exec
+    .select({ used: sql<number>`count(*)::int` })
+    .from(friendRequest)
+    .where(
+      and(eq(friendRequest.senderId, userId), eq(friendRequest.requestType, "hi_gem"), gte(friendRequest.createdAt, start)),
+    );
+  return { limit: HI_GEM_LIMIT, used, remaining: Math.max(0, HI_GEM_LIMIT - used), resetsAt: next.toISOString() };
+}
+
+// Hi Gems with no reply after 7 days are marked expired. Run before anything reads invites.
+async function expireHiGems() {
+  await db
+    .update(friendRequest)
+    .set({ fRequestStatus: "expired" })
+    .where(
+      and(
+        eq(friendRequest.requestType, "hi_gem"),
+        eq(friendRequest.fRequestStatus, "pending"),
+        lt(friendRequest.expiresAt, sql`now()`),
+      ),
+    );
+}
+
+async function profileStatus(userId: string) {
+  const [[u], [{ hobbies }], [{ slots }]] = await Promise.all([
+    db.select().from(appUser).where(eq(appUser.userId, userId)).limit(1),
+    db.select({ hobbies: sql<number>`count(*)::int` }).from(userHobby).where(eq(userHobby.userId, userId)),
+    db.select({ slots: sql<number>`count(*)::int` }).from(userAvailabilitySlot).where(eq(userAvailabilitySlot.userId, userId)),
+  ]);
+  const missing: string[] = [];
+  if (!u?.phone) missing.push("phone number");
+  if (!u?.streetAddress || !u?.city || !u?.state) missing.push("address");
+  if (!u?.zipCode) missing.push("ZIP code");
+  if (!hobbies) missing.push("at least one hobby");
+  if (!slots) missing.push("at least one free time slot");
+  return { complete: missing.length === 0, missing };
+}
+
+async function requireComplete(userId: string) {
+  const status = await profileStatus(userId);
+  if (!status.complete) throw new HttpError(409, `Finish your profile first: add your ${status.missing.join(", ")}.`);
+}
+
+async function isBlocked(exec: Exec, a: string, b: string) {
+  const [hit] = await exec
+    .select({ x: userBlock.blockerId })
+    .from(userBlock)
+    .where(
+      or(
+        and(eq(userBlock.blockerId, a), eq(userBlock.blockedId, b)),
+        and(eq(userBlock.blockerId, b), eq(userBlock.blockedId, a)),
+      ),
+    )
+    .limit(1);
+  return Boolean(hit);
+}
+
+const pair = (a: string, b: string) => (a < b ? [a, b] : [b, a]);
+
+async function areFriends(exec: Exec, a: string, b: string) {
+  const [lo, hi] = pair(a, b);
+  const [f] = await exec
+    .select({ c: friendship.conversationId })
+    .from(friendship)
+    .where(and(eq(friendship.userId, lo), eq(friendship.friendId, hi)))
+    .limit(1);
+  return f ?? null;
+}
+
+/* ---------- Catalog ---------- */
 
 async function catalog() {
   const [categories, hobbies] = await Promise.all([
     db.select().from(hobbyCategory).orderBy(hobbyCategory.hobbyCatName),
-    db.select().from(hobby).orderBy(hobby.createdAt, hobby.hobbyName),
+    db
+      .select({
+        id: hobby.hobbyId,
+        cat: hobby.hobbyCatId,
+        name: hobby.hobbyName,
+        desc: hobby.hobbyDesc,
+        fans: sql<number>`(SELECT count(*)::int FROM user_hobby uh WHERE uh.hobby_id = ${hobby.hobbyId})`,
+      })
+      .from(hobby)
+      .orderBy(hobby.createdAt, hobby.hobbyName),
   ]);
   return {
     categories: categories.map((c) => ({ id: c.hobbyCatId, name: c.hobbyCatName, desc: c.hobbyCatDesc ?? "" })),
-    hobbies: hobbies.map((h) => ({ id: h.hobbyId, cat: h.hobbyCatId, name: h.hobbyName, desc: h.hobbyDesc ?? "" })),
+    hobbies: hobbies.map((h) => ({ ...h, desc: h.desc ?? "" })),
+    slots: {
+      morning: "8 am – 12 pm",
+      afternoon: "12 pm – 5 pm",
+      night: "5 pm – 10 pm or later",
+    },
   };
 }
 
-// Public view of everyone in the test data. Contact details are never sent.
-async function people() {
-  const [users, profiles, availability, saved, requests, blocks] = await Promise.all([
+/* ---------- Me ---------- */
+
+async function meById(userId: string) {
+  const [[u], [p], saved, slots, allowance, status] = await Promise.all([
+    db.select().from(appUser).where(eq(appUser.userId, userId)).limit(1),
+    db.select().from(userProfile).where(eq(userProfile.userId, userId)).limit(1),
+    db.select({ hobbyId: userHobby.hobbyId }).from(userHobby).where(eq(userHobby.userId, userId)).orderBy(userHobby.addedAt),
     db
-      .select({
-        id: appUser.userId,
-        username: appUser.username,
-        first: appUser.firstName,
-        last: appUser.lastName,
-        source: appUser.source,
-        createdAt: appUser.createdAt,
-      })
-      .from(appUser)
-      .orderBy(appUser.createdAt, appUser.username),
-    db.select().from(userProfile),
-    db.select().from(userAvailability),
-    db.select({ userId: userHobby.userId, hobbyId: userHobby.hobbyId }).from(userHobby).orderBy(userHobby.addedAt),
-    db.select().from(friendRequest),
-    db.select().from(userBlock),
+      .select({ day: userAvailabilitySlot.dayOfWeek, slot: userAvailabilitySlot.timeSlot })
+      .from(userAvailabilitySlot)
+      .where(eq(userAvailabilitySlot.userId, userId)),
+    hiGemAllowance(db, userId),
+    profileStatus(userId),
   ]);
-
-  const profileBy = new Map(profiles.map((p) => [p.userId, p]));
-  const availBy = new Map(availability.map((a) => [a.userId, a]));
-
-  return {
-    users: users.map((u) => {
-      const p = profileBy.get(u.id);
-      const a = availBy.get(u.id);
-      return {
-        id: u.id,
-        username: u.username,
-        first: u.first,
-        // Respect the profile's last-name visibility; fall back to an initial.
-        last: p?.lastNameVisible ? u.last : `${u.last.charAt(0)}.`,
-        bio: p?.bio ?? "",
-        source: u.source,
-        joinedAt: u.createdAt,
-        hobbies: saved.filter((s) => s.userId === u.id).map((s) => s.hobbyId),
-        availability: Object.fromEntries(DAYS.map((d) => [d, Boolean(a?.[d])])),
-      };
-    }),
-    friendRequests: requests.map((r) => ({ id: r.fRequestId, from: r.senderId, to: r.recipientId, status: r.fRequestStatus })),
-    blocks: blocks.map((b) => ({ blocker: b.blockerId, blocked: b.blockedId })),
-  };
-}
-
-async function meRecord(identity: IdentityUser) {
-  const [u] = await db.select().from(appUser).where(eq(appUser.identityId, identity.id)).limit(1);
-  if (!u) return { joined: false, email: identity.email, name: identity.name };
-
-  const [[p], [a], saved] = await Promise.all([
-    db.select().from(userProfile).where(eq(userProfile.userId, u.userId)).limit(1),
-    db.select().from(userAvailability).where(eq(userAvailability.userId, u.userId)).limit(1),
-    db.select({ hobbyId: userHobby.hobbyId }).from(userHobby).where(eq(userHobby.userId, u.userId)).orderBy(userHobby.addedAt),
-  ]);
+  if (!u) throw new HttpError(404, "Profile not found.");
   return {
     joined: true,
     email: u.email,
+    complete: status.complete,
+    missing: status.missing,
+    hiGems: allowance,
     user: {
       id: u.userId,
       username: u.username,
       first: u.firstName,
       last: u.lastName,
+      phone: u.phone ?? "",
+      streetAddress: u.streetAddress ?? "",
+      city: u.city ?? "",
+      state: u.state ?? "",
       zip: u.zipCode ?? "",
       bio: p?.bio ?? "",
+      photoUrl: photoUrl(p?.photoKey),
       source: u.source,
       joinedAt: u.createdAt,
       hobbies: saved.map((s) => s.hobbyId),
-      availability: Object.fromEntries(DAYS.map((d) => [d, Boolean(a?.[d])])),
+      slots: slots.map((s) => `${s.day}:${s.slot}`),
     },
   };
 }
 
-async function requireMember(identity: IdentityUser) {
-  const [u] = await db.select({ id: appUser.userId }).from(appUser).where(eq(appUser.identityId, identity.id)).limit(1);
-  if (!u) throw new HttpError(409, "Join the test data first.");
-  return u.id;
+async function getMe(req: Request) {
+  const identity = await currentIdentity(req);
+  if (!identity) {
+    const v = await viewer(req, { allowDemo: true }); // throws 401 unless ?demo=1
+    return { ...(await meById(v.userId)), demo: true };
+  }
+  const id = await memberId(identity);
+  if (!id) return { joined: false, email: identity.email, name: identity.name };
+  return { ...(await meById(id)), demo: false };
 }
 
-/* ---------- Mutations ---------- */
-
-async function joinTestData(identity: IdentityUser, body: Record<string, unknown>) {
-  const [existing] = await db.select({ id: appUser.userId }).from(appUser).where(eq(appUser.identityId, identity.id)).limit(1);
-  if (existing) throw new HttpError(409, "You're already in the test data.");
+async function joinProfile(identity: IdentityUser, body: Record<string, unknown>) {
+  if (await memberId(identity)) throw new HttpError(409, "You've already built your profile.");
 
   const username = cleanText(body.username, "Username", { required: true, min: 3, max: 30 }).toLowerCase();
   if (!/^[a-z0-9_]+$/.test(username)) throw new HttpError(400, "Usernames can only use letters, numbers and underscores.");
-  const firstName = cleanText(body.firstName, "First name", { required: true, max: 50 });
-  const lastName = cleanText(body.lastName, "Last name", { required: true, max: 50 });
-  const zipCode = cleanText(body.zipCode, "ZIP code", { max: 10 });
-  if (zipCode && !/^[0-9A-Za-z -]{3,10}$/.test(zipCode)) throw new HttpError(400, "Enter a valid ZIP code.");
-  const bio = cleanText(body.bio, "Bio", { max: 280 });
-  const availability = cleanAvailability(body.availability);
+  const profile = cleanProfile(body);
   const hobbyIds = await cleanHobbyIds(body.hobbies);
+  if (!hobbyIds.length) throw new HttpError(400, "Pick at least one hobby.");
+  const slots = cleanSlots(body.slots);
+  if (!slots.length) throw new HttpError(400, "Pick at least one time slot when you're free.");
 
   const [clash] = await db
-    .select({ username: appUser.username, email: appUser.email })
+    .select({ username: appUser.username })
     .from(appUser)
     .where(or(eq(appUser.username, username), eq(appUser.email, identity.email)))
     .limit(1);
   if (clash?.username === username) throw new HttpError(409, "That username is taken. Try another.");
-  if (clash) throw new HttpError(409, "That email is already in the test data.");
+  if (clash) throw new HttpError(409, "That email already has a profile.");
 
   await db.transaction(async (tx) => {
     const [created] = await tx
       .insert(appUser)
-      .values({ identityId: identity.id, username, email: identity.email, firstName, lastName, zipCode: zipCode || null, source: "signup" })
+      .values({
+        identityId: identity.id,
+        username,
+        email: identity.email,
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        phone: profile.phone,
+        streetAddress: profile.streetAddress,
+        city: profile.city,
+        state: profile.state,
+        zipCode: profile.zipCode,
+        source: "signup",
+      })
       .returning({ id: appUser.userId });
-    await tx.insert(userProfile).values({ userId: created.id, bio });
-    await tx.insert(userAvailability).values({ userId: created.id, ...availability });
-    if (hobbyIds.length) await tx.insert(userHobby).values(hobbyIds.map((hobbyId) => ({ userId: created.id, hobbyId })));
+    await tx.insert(userProfile).values({ userId: created.id, bio: profile.bio });
+    await tx.insert(userAvailabilitySlot).values(slots.map((s) => ({ userId: created.id, ...s })));
+    await tx.insert(userHobby).values(hobbyIds.map((hobbyId) => ({ userId: created.id, hobbyId })));
+    await tx.insert(notification).values({
+      userId: created.id,
+      notificationType: "welcome",
+      notificationMessage: `Welcome to DAZWMe, ${profile.firstName}! Your matches are ready on the People page.`,
+    });
   });
 }
 
-async function setAvailability(userId: string, body: Record<string, unknown>) {
-  const availability = cleanAvailability(body.availability);
-  await db
-    .insert(userAvailability)
-    .values({ userId, ...availability })
-    .onConflictDoUpdate({ target: userAvailability.userId, set: availability });
-}
+async function updateProfile(userId: string, body: Record<string, unknown>) {
+  const profile = cleanProfile(body);
+  // Hobbies and slots are optional here; when sent (finishing an older profile) they replace the saved ones.
+  const hobbyIds = Array.isArray(body.hobbies) ? await cleanHobbyIds(body.hobbies) : null;
+  if (hobbyIds && !hobbyIds.length) throw new HttpError(400, "Pick at least one hobby.");
+  const slots = Array.isArray(body.slots) ? cleanSlots(body.slots) : null;
+  if (slots && !slots.length) throw new HttpError(400, "Pick at least one time slot when you're free.");
 
-async function setHobbies(userId: string, body: Record<string, unknown>) {
-  const hobbyIds = await cleanHobbyIds(body.hobbies);
   await db.transaction(async (tx) => {
-    const current = await tx.select({ hobbyId: userHobby.hobbyId }).from(userHobby).where(eq(userHobby.userId, userId));
-    const have = new Set(current.map((c) => c.hobbyId));
-    const removed = [...have].filter((id) => !hobbyIds.includes(id));
-    const added = hobbyIds.filter((id) => !have.has(id));
-    if (removed.length) {
-      await tx.delete(userHobby).where(and(eq(userHobby.userId, userId), inArray(userHobby.hobbyId, removed)));
+    await tx
+      .update(appUser)
+      .set({
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        phone: profile.phone,
+        streetAddress: profile.streetAddress,
+        city: profile.city,
+        state: profile.state,
+        zipCode: profile.zipCode,
+      })
+      .where(eq(appUser.userId, userId));
+    await tx
+      .insert(userProfile)
+      .values({ userId, bio: profile.bio })
+      .onConflictDoUpdate({ target: userProfile.userId, set: { bio: profile.bio, updatedAt: sql`now()` } });
+    if (hobbyIds) {
+      await tx.delete(userHobby).where(eq(userHobby.userId, userId));
+      await tx.insert(userHobby).values(hobbyIds.map((hobbyId) => ({ userId, hobbyId })));
     }
-    if (added.length) await tx.insert(userHobby).values(added.map((hobbyId) => ({ userId, hobbyId })));
+    if (slots) {
+      await tx.delete(userAvailabilitySlot).where(eq(userAvailabilitySlot.userId, userId));
+      await tx.insert(userAvailabilitySlot).values(slots.map((s) => ({ userId, ...s })));
+    }
   });
 }
 
-async function sendFriendRequest(userId: string, body: Record<string, unknown>) {
-  const recipientId = typeof body.recipientId === "string" && UUID_RE.test(body.recipientId) ? body.recipientId : "";
-  if (!recipientId || recipientId === userId) throw new HttpError(400, "Pick someone else to connect with.");
+async function setSlots(userId: string, body: Record<string, unknown>) {
+  const slots = cleanSlots(body.slots);
+  if (!slots.length) throw new HttpError(400, "Pick at least one time slot. Matches need a shared day and time.");
+  await db.transaction(async (tx) => {
+    await tx.delete(userAvailabilitySlot).where(eq(userAvailabilitySlot.userId, userId));
+    await tx.insert(userAvailabilitySlot).values(slots.map((s) => ({ userId, ...s })));
+  });
+}
 
-  const [recipient] = await db.select({ id: appUser.userId }).from(appUser).where(eq(appUser.userId, recipientId)).limit(1);
-  if (!recipient) throw new HttpError(404, "That person isn't in the test data.");
+async function addHobby(userId: string, hobbyId: string) {
+  const [h] = await db.select({ id: hobby.hobbyId, name: hobby.hobbyName }).from(hobby).where(eq(hobby.hobbyId, hobbyId)).limit(1);
+  if (!h) throw new HttpError(404, "That hobby doesn't exist.");
+  await db.insert(userHobby).values({ userId, hobbyId }).onConflictDoNothing();
+}
 
-  const [blocked] = await db
-    .select()
-    .from(userBlock)
-    .where(
-      or(
-        and(eq(userBlock.blockerId, userId), eq(userBlock.blockedId, recipientId)),
-        and(eq(userBlock.blockerId, recipientId), eq(userBlock.blockedId, userId)),
+async function removeHobby(userId: string, hobbyId: string) {
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(userHobby).where(eq(userHobby.userId, userId));
+  const deleted = await db
+    .delete(userHobby)
+    .where(and(eq(userHobby.userId, userId), eq(userHobby.hobbyId, hobbyId), sql`${n} > 1`))
+    .returning({ id: userHobby.hobbyId });
+  if (!deleted.length) {
+    throw new HttpError(n <= 1 ? 409 : 404, n <= 1 ? "Keep at least one hobby so we can match you." : "That hobby isn't saved.");
+  }
+}
+
+async function deleteAccount(userId: string) {
+  const [p] = await db.select({ key: userProfile.photoKey }).from(userProfile).where(eq(userProfile.userId, userId)).limit(1);
+  await db.transaction(async (tx) => {
+    // My chats go too (messages and participants cascade from the conversation).
+    await tx.execute(sql`
+      DELETE FROM conversation c
+      WHERE c.conversation_id IN (SELECT conversation_id FROM conversation_participant WHERE user_id = ${userId})`);
+    // Friend requests sent to me are removed; Hi Gems sent to me are kept (marked expired)
+    // so they still count toward the sender's monthly limit.
+    await tx.delete(friendRequest).where(and(eq(friendRequest.recipientId, userId), eq(friendRequest.requestType, "friend")));
+    await tx
+      .update(friendRequest)
+      .set({ fRequestStatus: "expired" })
+      .where(and(eq(friendRequest.recipientId, userId), eq(friendRequest.fRequestStatus, "pending")));
+    // Everything else (profile, slots, hobbies, friendships, sent invites, notifications) cascades.
+    await tx.delete(appUser).where(eq(appUser.userId, userId));
+  });
+  if (p?.key) await photos().delete(p.key).catch((err) => console.warn("Photo cleanup failed", err));
+}
+
+/* ---------- Photos (Netlify Blobs) ---------- */
+
+const PHOTO_TYPES: Record<string, { ext: string; magic: (b: Uint8Array) => boolean }> = {
+  "image/jpeg": { ext: "jpg", magic: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+  "image/png": { ext: "png", magic: (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 },
+  "image/webp": {
+    ext: "webp",
+    magic: (b) => String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP",
+  },
+};
+const EXT_TYPES: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
+const PHOTO_KEY_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
+
+async function uploadPhoto(req: Request, userId: string) {
+  assertSameOrigin(req);
+  const type = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  const kind = PHOTO_TYPES[type];
+  if (!kind) throw new HttpError(415, "Upload a JPEG, PNG or WebP image.");
+  if (Number(req.headers.get("content-length") ?? 0) > PHOTO_MAX_BYTES) throw new HttpError(413, "Photos must be under 2 MB.");
+  const bytes = new Uint8Array(await req.arrayBuffer());
+  if (!bytes.length || bytes.length > PHOTO_MAX_BYTES) throw new HttpError(413, "Photos must be under 2 MB.");
+  if (!kind.magic(bytes)) throw new HttpError(415, "That file isn't a valid image.");
+
+  const key = `${userId}/${crypto.randomUUID()}.${kind.ext}`;
+  await photos().set(key, bytes.buffer as ArrayBuffer);
+  const [old] = await db.select({ key: userProfile.photoKey }).from(userProfile).where(eq(userProfile.userId, userId)).limit(1);
+  await db
+    .insert(userProfile)
+    .values({ userId, photoKey: key })
+    .onConflictDoUpdate({ target: userProfile.userId, set: { photoKey: key, updatedAt: sql`now()` } });
+  if (old?.key) await photos().delete(old.key).catch(() => null);
+  return { photoUrl: photoUrl(key) };
+}
+
+async function removePhoto(userId: string) {
+  const [old] = await db.select({ key: userProfile.photoKey }).from(userProfile).where(eq(userProfile.userId, userId)).limit(1);
+  await db.update(userProfile).set({ photoKey: null, updatedAt: sql`now()` }).where(eq(userProfile.userId, userId));
+  if (old?.key) await photos().delete(old.key).catch(() => null);
+}
+
+async function servePhoto(key: string) {
+  if (!PHOTO_KEY_RE.test(key)) return new Response("Not found", { status: 404 });
+  const data = await photos().get(key, { type: "arrayBuffer" });
+  if (!data) return new Response("Not found", { status: 404 });
+  return new Response(data, {
+    headers: {
+      "Content-Type": EXT_TYPES[key.split(".").pop()!],
+      // Each upload gets a new key, so a photo URL never changes content.
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+/* ---------- Relationships between me and other people ---------- */
+
+interface Relationship {
+  state: "none" | "friends" | "sent" | "received";
+  type?: "friend" | "hi_gem";
+  requestId?: string;
+  conversationId?: string | null;
+  canDeleteAt?: string;
+  expiresAt?: string | null;
+}
+
+async function relationships(me: string, others: string[]) {
+  const map = new Map<string, Relationship & { hiGemSent: boolean }>();
+  for (const id of others) map.set(id, { state: "none", hiGemSent: false });
+  if (!others.length) return map;
+
+  const [friends, invites] = await Promise.all([
+    db
+      .select()
+      .from(friendship)
+      .where(
+        or(
+          and(eq(friendship.userId, me), inArray(friendship.friendId, others)),
+          and(eq(friendship.friendId, me), inArray(friendship.userId, others)),
+        ),
       ),
-    )
-    .limit(1);
-  if (blocked) throw new HttpError(403, "You can't connect with this person.");
+    db
+      .select()
+      .from(friendRequest)
+      .where(
+        or(
+          and(eq(friendRequest.senderId, me), inArray(friendRequest.recipientId, others)),
+          and(eq(friendRequest.recipientId, me), inArray(friendRequest.senderId, others)),
+        ),
+      ),
+  ]);
 
-  const [existing] = await db
-    .select()
+  for (const r of invites) {
+    const other = r.senderId === me ? r.recipientId! : r.senderId;
+    const rel = map.get(other)!;
+    if (r.senderId === me && r.requestType === "hi_gem") rel.hiGemSent = true;
+    if (r.fRequestStatus === "pending") {
+      Object.assign(rel, {
+        state: r.senderId === me ? "sent" : "received",
+        type: r.requestType,
+        requestId: r.fRequestId,
+        expiresAt: r.expiresAt?.toISOString() ?? null,
+        canDeleteAt: new Date(r.createdAt.getTime() + REQUEST_DELETE_AFTER_DAYS * DAY_MS).toISOString(),
+      });
+    }
+  }
+  for (const f of friends) {
+    const other = f.userId === me ? f.friendId : f.userId;
+    Object.assign(map.get(other)!, { state: "friends", conversationId: f.conversationId });
+  }
+  return map;
+}
+
+/* ---------- Search: find matches in the database ---------- */
+// A match shares at least one hobby, lives in the same area (same first 3 ZIP digits,
+// or the exact ZIP) and is free in at least one of the same day + time slots.
+
+async function searchMatches(v: Viewer, url: URL) {
+  if (!v.demo) await requireComplete(v.userId);
+  await expireHiGems();
+  const me = v.userId;
+  const q = url.searchParams;
+
+  const [mine] = await db.select({ zip: appUser.zipCode }).from(appUser).where(eq(appUser.userId, me)).limit(1);
+  const zip = (q.get("zip") ? cleanZip(q.get("zip")) : (mine?.zip ?? "")).slice(0, 5);
+  if (!zip) throw new HttpError(400, "Enter a ZIP code to search.");
+  const area = q.get("area") === "exact" ? "exact" : "nearby";
+  const hobbyId = q.get("hobby") ? cleanUuid(q.get("hobby"), "hobby") : null;
+  const day = q.get("day") || null;
+  const slot = q.get("slot") || null;
+  if (day && !isDay(day)) throw new HttpError(400, "Pick a day of the week.");
+  if (slot && !isSlot(slot)) throw new HttpError(400, "Pick morning, afternoon or night.");
+
+  // Each filter is a piece of SQL; values are bound as parameters.
+  const zipCond = area === "exact" ? sql`left(u.zip_code, 5) = ${zip}` : sql`left(u.zip_code, 3) = left(${zip}, 3)`;
+  const hobbyCond = hobbyId
+    ? sql`uh.hobby_id = ${hobbyId}`
+    : sql`uh.hobby_id IN (SELECT mh.hobby_id FROM user_hobby mh WHERE mh.user_id = ${me})`;
+  const dayCond = day
+    ? sql`s.day_of_week = ${day}`
+    : sql`EXISTS (SELECT 1 FROM user_availability_slot ms
+                  WHERE ms.user_id = ${me} AND ms.day_of_week = s.day_of_week AND ms.time_slot = s.time_slot)`;
+  const slotCond = slot ? sql`s.time_slot = ${slot}` : sql`TRUE`;
+  const demoCond = v.demo ? sql`u.source = 'sample'` : sql`TRUE`;
+
+  const found = await rows<{
+    id: string;
+    username: string;
+    first: string;
+    last_initial: string;
+    same_zip: boolean;
+    bio: string | null;
+    photo_key: string | null;
+    shared_hobbies: string[];
+    shared_slots: string[];
+  }>(
+    db,
+    sql`
+    SELECT u.user_id AS id, u.username, u.first_name AS first, left(u.last_name, 1) AS last_initial,
+           (left(u.zip_code, 5) = ${zip}) AS same_zip, p.bio, p.photo_key,
+           array_agg(DISTINCT uh.hobby_id::text) AS shared_hobbies,
+           array_agg(DISTINCT s.day_of_week || ':' || s.time_slot) AS shared_slots
+    FROM app_user u
+    JOIN user_profile p            ON p.user_id = u.user_id
+    JOIN user_hobby uh             ON uh.user_id = u.user_id
+    JOIN user_availability_slot s  ON s.user_id = u.user_id
+    WHERE u.user_id <> ${me}
+      AND u.street_address IS NOT NULL
+      AND ${zipCond}
+      AND ${hobbyCond}
+      AND ${dayCond}
+      AND ${slotCond}
+      AND ${demoCond}
+      AND NOT EXISTS (
+        SELECT 1 FROM user_block b
+        WHERE (b.blocker_id = ${me} AND b.blocked_id = u.user_id)
+           OR (b.blocker_id = u.user_id AND b.blocked_id = ${me}))
+    GROUP BY u.user_id, p.user_id
+    ORDER BY count(DISTINCT uh.hobby_id) DESC,
+             count(DISTINCT s.day_of_week || ':' || s.time_slot) DESC,
+             u.first_name
+    LIMIT 50`,
+  );
+
+  const ids = found.map((r) => r.id);
+  const [allHobbies, rels] = await Promise.all([
+    ids.length
+      ? db.select({ userId: userHobby.userId, hobbyId: userHobby.hobbyId }).from(userHobby).where(inArray(userHobby.userId, ids)).orderBy(userHobby.addedAt)
+      : Promise.resolve([]),
+    relationships(me, ids),
+  ]);
+
+  return {
+    query: { hobby: hobbyId, zip, area, day, slot },
+    matches: found.map((r) => ({
+      id: r.id,
+      username: r.username,
+      first: r.first,
+      last: `${r.last_initial}.`,
+      bio: r.bio ?? "",
+      photoUrl: photoUrl(r.photo_key),
+      sameZip: r.same_zip,
+      sharedHobbies: r.shared_hobbies,
+      sharedSlots: r.shared_slots,
+      hobbies: allHobbies.filter((h) => h.userId === r.id).map((h) => h.hobbyId),
+      relationship: rels.get(r.id),
+    })),
+  };
+}
+
+/* ---------- Invites ---------- */
+
+async function invites(v: Viewer) {
+  await expireHiGems();
+  const me = v.userId;
+  const demoCond = v.demo ? sql`AND o.source = 'sample'` : sql``;
+  const [incoming, outgoing, allowance] = await Promise.all([
+    rows<Record<string, any>>(
+      db,
+      sql`
+      SELECT r.f_request_id AS id, r.request_type AS type, r.message, r.created_at, r.expires_at,
+             o.user_id AS person_id, o.username, o.first_name AS first, left(o.last_name, 1) AS last_initial, p.photo_key
+      FROM friend_request r
+      JOIN app_user o ON o.user_id = r.sender_id
+      LEFT JOIN user_profile p ON p.user_id = o.user_id
+      WHERE r.recipient_id = ${me} AND r.f_request_status = 'pending' ${demoCond}
+      ORDER BY r.created_at DESC`,
+    ),
+    rows<Record<string, any>>(
+      db,
+      sql`
+      SELECT r.f_request_id AS id, r.request_type AS type, r.f_request_status AS status, r.message,
+             r.created_at, r.expires_at, r.responded_at,
+             o.user_id AS person_id, o.username, o.first_name AS first, left(o.last_name, 1) AS last_initial, p.photo_key
+      FROM friend_request r
+      LEFT JOIN app_user o ON o.user_id = r.recipient_id
+      LEFT JOIN user_profile p ON p.user_id = o.user_id
+      WHERE r.sender_id = ${me}
+      ORDER BY r.created_at DESC
+      LIMIT 50`,
+    ),
+    hiGemAllowance(db, me),
+  ]);
+
+  const iso = (d: unknown) => (d ? new Date(d as string).toISOString() : null);
+  const person = (r: Record<string, any>) =>
+    r.person_id
+      ? { id: r.person_id, username: r.username, first: r.first, last: `${r.last_initial}.`, photoUrl: photoUrl(r.photo_key) }
+      : null;
+
+  return {
+    hiGems: allowance,
+    incoming: incoming.map((r) => ({
+      id: r.id,
+      type: r.type,
+      message: r.message ?? "",
+      createdAt: iso(r.created_at),
+      expiresAt: iso(r.expires_at),
+      person: person(r),
+    })),
+    outgoing: outgoing.map((r) => ({
+      id: r.id,
+      type: r.type,
+      status: r.status,
+      message: r.message ?? "",
+      createdAt: iso(r.created_at),
+      expiresAt: iso(r.expires_at),
+      respondedAt: iso(r.responded_at),
+      canDeleteAt:
+        r.type === "friend" ? new Date(new Date(r.created_at).getTime() + REQUEST_DELETE_AFTER_DAYS * DAY_MS).toISOString() : null,
+      person: person(r),
+    })),
+  };
+}
+
+// Checks shared by friend requests and Hi Gems.
+async function assertCanInvite(exec: Exec, me: string, recipientId: string) {
+  if (recipientId === me) throw new HttpError(400, "Pick someone else to connect with.");
+  const [recipient] = await exec.select({ id: appUser.userId, first: appUser.firstName }).from(appUser).where(eq(appUser.userId, recipientId)).limit(1);
+  if (!recipient) throw new HttpError(404, "That person isn't on DAZWMe any more.");
+  if (await isBlocked(exec, me, recipientId)) throw new HttpError(403, "You can't connect with this person.");
+  if (await areFriends(exec, me, recipientId)) throw new HttpError(409, `You and ${recipient.first} are already friends.`);
+  const [open] = await exec
+    .select({ id: friendRequest.fRequestId, sender: friendRequest.senderId })
     .from(friendRequest)
     .where(
       and(
+        eq(friendRequest.fRequestStatus, "pending"),
         or(
-          and(eq(friendRequest.senderId, userId), eq(friendRequest.recipientId, recipientId)),
-          and(eq(friendRequest.senderId, recipientId), eq(friendRequest.recipientId, userId)),
+          and(eq(friendRequest.senderId, me), eq(friendRequest.recipientId, recipientId)),
+          and(eq(friendRequest.senderId, recipientId), eq(friendRequest.recipientId, me)),
         ),
-        inArray(friendRequest.fRequestStatus, ["pending", "accepted"]),
       ),
     )
     .limit(1);
-  if (existing) return { id: existing.fRequestId, status: existing.fRequestStatus };
+  if (open) {
+    throw new HttpError(
+      409,
+      open.sender === me
+        ? `You already have an invite waiting with ${recipient.first}.`
+        : `${recipient.first} already invited you. Check your Requests.`,
+    );
+  }
+  return recipient;
+}
 
-  const [created] = await db
-    .insert(friendRequest)
-    .values({ senderId: userId, recipientId, fRequestStatus: "pending" })
-    .returning({ id: friendRequest.fRequestId, status: friendRequest.fRequestStatus });
-  return created;
+async function senderName(exec: Exec, userId: string) {
+  const [u] = await exec.select({ first: appUser.firstName }).from(appUser).where(eq(appUser.userId, userId)).limit(1);
+  return u?.first ?? "Someone";
+}
+
+async function sendFriendRequest(me: string, body: Record<string, unknown>) {
+  await requireComplete(me);
+  await expireHiGems();
+  const recipientId = cleanUuid(body.recipientId, "person");
+  return db.transaction(async (tx) => {
+    const recipient = await assertCanInvite(tx, me, recipientId);
+    const [created] = await tx
+      .insert(friendRequest)
+      .values({ senderId: me, recipientId, requestType: "friend", fRequestStatus: "pending" })
+      .returning({ id: friendRequest.fRequestId, createdAt: friendRequest.createdAt });
+    await tx.insert(notification).values({
+      userId: recipientId,
+      notificationType: "friend_request",
+      notificationMessage: `${await senderName(tx, me)} sent you a friend request.`,
+    });
+    return { id: created.id, to: recipient.first, canDeleteAt: new Date(created.createdAt.getTime() + REQUEST_DELETE_AFTER_DAYS * DAY_MS).toISOString() };
+  });
+}
+
+async function sendHiGem(me: string, body: Record<string, unknown>) {
+  await requireComplete(me);
+  await expireHiGems();
+  const recipientId = cleanUuid(body.recipientId, "person");
+  const greeting =
+    typeof body.message === "string" && body.message.trim() ? cleanMessage(body.message, "Your Hi Gem", 200) : "Hi! 💎 Want to hang out?";
+
+  return db.transaction(async (tx) => {
+    // Lock my row so two Hi Gems sent at the same moment can't both slip under the limit.
+    await tx.select({ id: appUser.userId }).from(appUser).where(eq(appUser.userId, me)).for("update");
+    const recipient = await assertCanInvite(tx, me, recipientId);
+
+    const [before] = await tx
+      .select({ id: friendRequest.fRequestId })
+      .from(friendRequest)
+      .where(and(eq(friendRequest.senderId, me), eq(friendRequest.recipientId, recipientId), eq(friendRequest.requestType, "hi_gem")))
+      .limit(1);
+    if (before) throw new HttpError(409, `You've already sent ${recipient.first} a Hi Gem. Try a friend request instead.`);
+
+    const allowance = await hiGemAllowance(tx, me);
+    if (allowance.remaining <= 0) {
+      const resets = new Date(allowance.resetsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+      throw new HttpError(429, `You've used all ${HI_GEM_LIMIT} Hi Gems this month. You get 3 new ones on ${resets}.`);
+    }
+
+    const [created] = await tx
+      .insert(friendRequest)
+      .values({
+        senderId: me,
+        recipientId,
+        requestType: "hi_gem",
+        fRequestStatus: "pending",
+        message: greeting,
+        expiresAt: sql`now() + make_interval(days => ${HI_GEM_TTL_DAYS})`,
+      })
+      .returning({ id: friendRequest.fRequestId, expiresAt: friendRequest.expiresAt });
+    await tx.insert(notification).values({
+      userId: recipientId,
+      notificationType: "hi_gem",
+      notificationMessage: `${await senderName(tx, me)} sent you a Hi Gem 💎. Reply within ${HI_GEM_TTL_DAYS} days to become friends.`,
+    });
+    return { id: created.id, to: recipient.first, expiresAt: created.expiresAt, hiGems: await hiGemAllowance(tx, me) };
+  });
+}
+
+// Creates the friendship, its direct conversation and both participants, all in one transaction.
+async function makeFriends(tx: Tx, a: string, b: string, requestId: string, context: string) {
+  const existing = await areFriends(tx, a, b);
+  if (existing?.c) return existing.c;
+  const [conv] = await tx.insert(conversation).values({ conversationType: "direct" }).returning({ id: conversation.conversationId });
+  await tx.insert(conversationParticipant).values([
+    { conversationId: conv.id, userId: a },
+    { conversationId: conv.id, userId: b },
+  ]);
+  await tx.insert(directConversation).values({ conversationId: conv.id, matchingContext: context });
+  const [lo, hi] = pair(a, b);
+  if (existing) {
+    await tx.update(friendship).set({ conversationId: conv.id }).where(and(eq(friendship.userId, lo), eq(friendship.friendId, hi)));
+  } else {
+    await tx.insert(friendship).values({ userId: lo, friendId: hi, fRequestId: requestId, conversationId: conv.id });
+  }
+  return conv.id;
+}
+
+async function sharedHobbyContext(exec: Exec, a: string, b: string, fallback: string) {
+  const [h] = await rows<{ name: string }>(
+    exec,
+    sql`SELECT h.hobby_name AS name FROM user_hobby x JOIN user_hobby y ON y.hobby_id = x.hobby_id AND y.user_id = ${b}
+        JOIN hobby h ON h.hobby_id = x.hobby_id WHERE x.user_id = ${a} ORDER BY h.hobby_name LIMIT 1`,
+  );
+  return h ? `${fallback} · ${h.name}` : fallback;
+}
+
+async function respondToFriendRequest(me: string, id: string, accept: boolean) {
+  return db.transaction(async (tx) => {
+    const [r] = await tx
+      .update(friendRequest)
+      .set({ fRequestStatus: accept ? "accepted" : "declined", respondedAt: sql`now()` })
+      .where(
+        and(
+          eq(friendRequest.fRequestId, id),
+          eq(friendRequest.recipientId, me),
+          eq(friendRequest.requestType, "friend"),
+          eq(friendRequest.fRequestStatus, "pending"),
+        ),
+      )
+      .returning({ senderId: friendRequest.senderId });
+    if (!r) throw new HttpError(404, "That friend request isn't waiting for you any more.");
+    if (!accept) return { status: "declined" };
+
+    if (await isBlocked(tx, me, r.senderId)) throw new HttpError(403, "You can't connect with this person.");
+    const conversationId = await makeFriends(tx, me, r.senderId, id, await sharedHobbyContext(tx, me, r.senderId, "Friend request"));
+    await tx.insert(notification).values({
+      userId: r.senderId,
+      notificationType: "friend_accepted",
+      notificationMessage: `${await senderName(tx, me)} accepted your friend request. You can message each other now.`,
+    });
+    return { status: "accepted", conversationId };
+  });
+}
+
+async function deleteFriendRequest(me: string, id: string) {
+  const [r] = await db.select().from(friendRequest).where(and(eq(friendRequest.fRequestId, id), eq(friendRequest.senderId, me))).limit(1);
+  if (!r) throw new HttpError(404, "That request doesn't exist.");
+  if (r.requestType === "hi_gem") throw new HttpError(403, "A Hi Gem can't be taken back once it's sent.");
+  if (r.fRequestStatus !== "pending") throw new HttpError(409, "Only requests that are still waiting for an answer can be deleted.");
+
+  const deleted = await db
+    .delete(friendRequest)
+    .where(
+      and(
+        eq(friendRequest.fRequestId, id),
+        eq(friendRequest.senderId, me),
+        eq(friendRequest.fRequestStatus, "pending"),
+        sql`${friendRequest.createdAt} <= now() - make_interval(days => ${REQUEST_DELETE_AFTER_DAYS})`,
+      ),
+    )
+    .returning({ id: friendRequest.fRequestId });
+  if (!deleted.length) {
+    const when = new Date(r.createdAt.getTime() + REQUEST_DELETE_AFTER_DAYS * DAY_MS);
+    throw new HttpError(
+      403,
+      `You can delete this request ${REQUEST_DELETE_AFTER_DAYS} days after sending it, on ${when.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" })} UTC.`,
+    );
+  }
+  return { deleted: id };
+}
+
+async function replyToHiGem(me: string, id: string, body: Record<string, unknown>) {
+  const text = cleanMessage(body.message, "Your reply", 1000);
+  return db.transaction(async (tx) => {
+    const [r] = await tx
+      .update(friendRequest)
+      .set({ fRequestStatus: "accepted", respondedAt: sql`now()` })
+      .where(
+        and(
+          eq(friendRequest.fRequestId, id),
+          eq(friendRequest.recipientId, me),
+          eq(friendRequest.requestType, "hi_gem"),
+          eq(friendRequest.fRequestStatus, "pending"),
+          sql`${friendRequest.expiresAt} > now()`,
+        ),
+      )
+      .returning({ senderId: friendRequest.senderId, greeting: friendRequest.message, sentAt: friendRequest.createdAt });
+    if (!r) {
+      const [gone] = await tx
+        .select({ expiresAt: friendRequest.expiresAt })
+        .from(friendRequest)
+        .where(and(eq(friendRequest.fRequestId, id), eq(friendRequest.recipientId, me)))
+        .limit(1);
+      if (gone?.expiresAt && gone.expiresAt.getTime() <= Date.now()) throw new HttpError(410, "This Hi Gem expired, so it can't be answered.");
+      throw new HttpError(404, "That Hi Gem isn't waiting for you any more.");
+    }
+    if (await isBlocked(tx, me, r.senderId)) throw new HttpError(403, "You can't connect with this person.");
+
+    // Replying makes you friends and starts the chat with the Hi Gem and your reply.
+    const conversationId = await makeFriends(tx, me, r.senderId, id, await sharedHobbyContext(tx, me, r.senderId, "Hi Gem 💎"));
+    await tx.insert(message).values([
+      { conversationId, senderId: r.senderId, messageText: r.greeting || "Hi! 💎", sentAt: r.sentAt },
+      { conversationId, senderId: me, messageText: text },
+    ]);
+    await tx.insert(notification).values({
+      userId: r.senderId,
+      notificationType: "hi_gem_reply",
+      notificationMessage: `${await senderName(tx, me)} replied to your Hi Gem. You're friends now!`,
+    });
+    return { status: "accepted", conversationId };
+  });
+}
+
+/* ---------- Messages (friends only) ---------- */
+
+async function conversations(me: string) {
+  const list = await rows<Record<string, any>>(
+    db,
+    sql`
+    SELECT c.conversation_id AS id, c.created_at, dc.matching_context AS context, f.created_at AS friends_since,
+           o.user_id AS person_id, o.username, o.first_name AS first, left(o.last_name, 1) AS last_initial, op.photo_key,
+           lm.message_text AS last_text, lm.sent_at AS last_at, lm.sender_id AS last_from
+    FROM conversation_participant mine
+    JOIN conversation c               ON c.conversation_id = mine.conversation_id AND c.conversation_type = 'direct'
+    JOIN conversation_participant oth ON oth.conversation_id = c.conversation_id AND oth.user_id <> mine.user_id
+    JOIN app_user o                   ON o.user_id = oth.user_id
+    LEFT JOIN user_profile op         ON op.user_id = o.user_id
+    JOIN friendship f                 ON f.user_id = least(mine.user_id, o.user_id) AND f.friend_id = greatest(mine.user_id, o.user_id)
+    LEFT JOIN direct_conversation dc  ON dc.conversation_id = c.conversation_id
+    LEFT JOIN LATERAL (
+      SELECT m.message_text, m.sent_at, m.sender_id FROM message m
+      WHERE m.conversation_id = c.conversation_id ORDER BY m.sent_at DESC LIMIT 1
+    ) lm ON TRUE
+    WHERE mine.user_id = ${me}
+    ORDER BY coalesce(lm.sent_at, c.created_at) DESC`,
+  );
+  const iso = (d: unknown) => (d ? new Date(d as string).toISOString() : null);
+  return {
+    conversations: list.map((r) => ({
+      id: r.id,
+      context: r.context ?? "",
+      friendsSince: iso(r.friends_since),
+      person: { id: r.person_id, username: r.username, first: r.first, last: `${r.last_initial}.`, photoUrl: photoUrl(r.photo_key) },
+      last: r.last_text ? { text: r.last_text, at: iso(r.last_at), from: r.last_from } : null,
+    })),
+  };
+}
+
+// Only the two friends in a conversation may read or write it.
+async function assertCanChat(me: string, conversationId: string) {
+  const [ok] = await rows<{ other: string }>(
+    db,
+    sql`
+    SELECT oth.user_id AS other
+    FROM conversation_participant mine
+    JOIN conversation_participant oth ON oth.conversation_id = mine.conversation_id AND oth.user_id <> mine.user_id
+    JOIN friendship f ON f.user_id = least(mine.user_id, oth.user_id) AND f.friend_id = greatest(mine.user_id, oth.user_id)
+    WHERE mine.conversation_id = ${conversationId} AND mine.user_id = ${me}
+      AND NOT EXISTS (
+        SELECT 1 FROM user_block b
+        WHERE (b.blocker_id = mine.user_id AND b.blocked_id = oth.user_id)
+           OR (b.blocker_id = oth.user_id AND b.blocked_id = mine.user_id))
+    LIMIT 1`,
+  );
+  if (!ok) throw new HttpError(403, "You can only message your friends.");
+}
+
+async function listMessages(me: string, conversationId: string, after: string | null) {
+  await assertCanChat(me, conversationId);
+  const afterDate = after && !Number.isNaN(Date.parse(after)) ? new Date(after) : null;
+  const list = await db
+    .select({ id: message.messageId, from: message.senderId, text: message.messageText, at: message.sentAt })
+    .from(message)
+    .where(and(eq(message.conversationId, conversationId), afterDate ? sql`${message.sentAt} > ${afterDate.toISOString()}` : undefined))
+    .orderBy(desc(message.sentAt))
+    .limit(200);
+  return { messages: list.reverse() };
+}
+
+async function sendMessage(me: string, conversationId: string, body: Record<string, unknown>) {
+  await assertCanChat(me, conversationId);
+  const text = cleanMessage(body.text, "Your message", 1000);
+  const [m] = await db
+    .insert(message)
+    .values({ conversationId, senderId: me, messageText: text })
+    .returning({ id: message.messageId, from: message.senderId, text: message.messageText, at: message.sentAt });
+  return m;
+}
+
+/* ---------- Notifications ---------- */
+
+async function notifications(me: string) {
+  const list = await db
+    .select({
+      id: notification.notificationId,
+      type: notification.notificationType,
+      text: notification.notificationMessage,
+      read: sql<boolean>`${notification.readStatus} = 'read'`,
+      at: notification.createdAt,
+    })
+    .from(notification)
+    .where(and(eq(notification.userId, me), eq(notification.silentNotification, false)))
+    .orderBy(desc(notification.createdAt))
+    .limit(30);
+  return { notifications: list };
+}
+
+async function markNotificationsRead(me: string) {
+  await db
+    .update(notification)
+    .set({ readStatus: "read" })
+    .where(and(eq(notification.userId, me), eq(notification.readStatus, "unread")));
 }
 
 /* ---------- Router ---------- */
 
+type Handler = (req: Request, params: string[], url: URL) => Promise<Response>;
+const ID = "([0-9a-fA-F-]{36})";
+
+const routes: [string, RegExp, Handler][] = [
+  ["GET", /^\/api\/catalog$/, async () => json(await catalog())],
+
+  ["GET", /^\/api\/me$/, async (req) => json(await getMe(req))],
+  [
+    "POST",
+    /^\/api\/me$/,
+    async (req) => {
+      assertSameOriginJson(req);
+      const identity = await requireIdentity(req);
+      await joinProfile(identity, await readJson(req));
+      return json({ ...(await meById((await memberId(identity))!)), demo: false }, 201);
+    },
+  ],
+  [
+    "PUT",
+    /^\/api\/me$/,
+    async (req) => {
+      assertSameOriginJson(req);
+      const me = await member(req);
+      await updateProfile(me, await readJson(req));
+      return json({ ...(await meById(me)), demo: false });
+    },
+  ],
+  [
+    "DELETE",
+    /^\/api\/me$/,
+    async (req) => {
+      assertSameOriginJson(req);
+      const me = await member(req);
+      const body = await readJson(req);
+      if (body.confirm !== "DELETE") throw new HttpError(400, "Type DELETE to confirm.");
+      await deleteAccount(me);
+      return json({ deleted: true });
+    },
+  ],
+  [
+    "PUT",
+    /^\/api\/me\/availability$/,
+    async (req) => {
+      assertSameOriginJson(req);
+      const me = await member(req);
+      await setSlots(me, await readJson(req));
+      return json({ ...(await meById(me)), demo: false });
+    },
+  ],
+  [
+    "POST",
+    new RegExp(`^/api/me/hobbies/${ID}$`),
+    async (req, [id]) => {
+      assertSameOrigin(req);
+      const me = await member(req);
+      await addHobby(me, cleanUuid(id, "hobby"));
+      return json({ ...(await meById(me)), demo: false }, 201);
+    },
+  ],
+  [
+    "DELETE",
+    new RegExp(`^/api/me/hobbies/${ID}$`),
+    async (req, [id]) => {
+      assertSameOrigin(req);
+      const me = await member(req);
+      await removeHobby(me, cleanUuid(id, "hobby"));
+      return json({ ...(await meById(me)), demo: false });
+    },
+  ],
+  ["POST", /^\/api\/me\/photo$/, async (req) => json(await uploadPhoto(req, await member(req)), 201)],
+  [
+    "DELETE",
+    /^\/api\/me\/photo$/,
+    async (req) => {
+      assertSameOrigin(req);
+      await removePhoto(await member(req));
+      return json({ photoUrl: null });
+    },
+  ],
+  ["GET", /^\/api\/photos\/(.+)$/, async (_req, [key]) => servePhoto(key)],
+
+  ["GET", /^\/api\/matches$/, async (req, _p, url) => json(await searchMatches(await viewer(req, { allowDemo: true }), url))],
+
+  ["GET", /^\/api\/invites$/, async (req) => json(await invites(await viewer(req, { allowDemo: true })))],
+  [
+    "POST",
+    /^\/api\/friend-requests$/,
+    async (req) => {
+      assertSameOriginJson(req);
+      const me = await member(req);
+      return json(await sendFriendRequest(me, await readJson(req)), 201);
+    },
+  ],
+  [
+    "POST",
+    new RegExp(`^/api/friend-requests/${ID}/(accept|decline)$`),
+    async (req, [id, action]) => {
+      assertSameOrigin(req);
+      const me = await member(req);
+      return json(await respondToFriendRequest(me, cleanUuid(id), action === "accept"));
+    },
+  ],
+  [
+    "DELETE",
+    new RegExp(`^/api/friend-requests/${ID}$`),
+    async (req, [id]) => {
+      assertSameOrigin(req);
+      const me = await member(req);
+      return json(await deleteFriendRequest(me, cleanUuid(id)));
+    },
+  ],
+  [
+    "POST",
+    /^\/api\/hi-gems$/,
+    async (req) => {
+      assertSameOriginJson(req);
+      const me = await member(req);
+      return json(await sendHiGem(me, await readJson(req)), 201);
+    },
+  ],
+  [
+    "POST",
+    new RegExp(`^/api/hi-gems/${ID}/reply$`),
+    async (req, [id]) => {
+      assertSameOriginJson(req);
+      const me = await member(req);
+      return json(await replyToHiGem(me, cleanUuid(id), await readJson(req)), 201);
+    },
+  ],
+
+  ["GET", /^\/api\/conversations$/, async (req) => json(await conversations((await viewer(req, { allowDemo: true })).userId))],
+  [
+    "GET",
+    new RegExp(`^/api/conversations/${ID}/messages$`),
+    async (req, [id], url) =>
+      json(await listMessages((await viewer(req, { allowDemo: true })).userId, cleanUuid(id, "conversation"), url.searchParams.get("after"))),
+  ],
+  [
+    "POST",
+    new RegExp(`^/api/conversations/${ID}/messages$`),
+    async (req, [id]) => {
+      assertSameOriginJson(req);
+      const me = await member(req);
+      return json(await sendMessage(me, cleanUuid(id, "conversation"), await readJson(req)), 201);
+    },
+  ],
+
+  ["GET", /^\/api\/notifications$/, async (req) => json(await notifications((await viewer(req, { allowDemo: true })).userId))],
+  [
+    "POST",
+    /^\/api\/notifications\/read$/,
+    async (req) => {
+      assertSameOrigin(req);
+      await markNotificationsRead(await member(req));
+      return json({ ok: true });
+    },
+  ],
+];
+
 export default async function handler(req: Request): Promise<Response> {
-  const { pathname } = new URL(req.url);
-  const route = `${req.method} ${pathname.replace(/\/+$/, "")}`;
+  const url = new URL(req.url);
+  const path = url.pathname.replace(/\/+$/, "");
 
   try {
-    switch (route) {
-      case "GET /api/catalog":
-        return json(await catalog());
-
-      case "GET /api/people":
-        return json(await people());
-
-      case "GET /api/me":
-        return json(await meRecord(await requireIdentity(req)));
-
-      case "POST /api/me": {
-        assertSameOriginJson(req);
-        const identity = await requireIdentity(req);
-        await joinTestData(identity, await readJson(req));
-        return json(await meRecord(identity), 201);
-      }
-
-      case "PUT /api/me/availability": {
-        assertSameOriginJson(req);
-        const identity = await requireIdentity(req);
-        await setAvailability(await requireMember(identity), await readJson(req));
-        return json(await meRecord(identity));
-      }
-
-      case "PUT /api/me/hobbies": {
-        assertSameOriginJson(req);
-        const identity = await requireIdentity(req);
-        await setHobbies(await requireMember(identity), await readJson(req));
-        return json(await meRecord(identity));
-      }
-
-      case "POST /api/friend-requests": {
-        assertSameOriginJson(req);
-        const identity = await requireIdentity(req);
-        return json(await sendFriendRequest(await requireMember(identity), await readJson(req)), 201);
-      }
-
-      default:
-        return json({ error: "Not found" }, 404);
+    let pathMatched = false;
+    for (const [method, pattern, handle] of routes) {
+      const m = path.match(pattern);
+      if (!m) continue;
+      pathMatched = true;
+      if (method === req.method) return await handle(req, m.slice(1), url);
     }
+    return json({ error: pathMatched ? "Method not allowed" : "Not found" }, pathMatched ? 405 : 404);
   } catch (err) {
     if (err instanceof HttpError) return json({ error: err.message }, err.status);
-    // Unique-constraint races (two signups with the same username at once).
-    const pgCode = (err as { code?: string; cause?: { code?: string } })?.code ?? (err as { cause?: { code?: string } })?.cause?.code;
-    if (pgCode === "23505") return json({ error: "That username or email is already taken." }, 409);
+    const e = err as { code?: string; constraint?: string; cause?: { code?: string; constraint?: string } };
+    const code = e?.code ?? e?.cause?.code;
+    const constraint = e?.constraint ?? e?.cause?.constraint ?? "";
+    if (code === "23505") {
+      // Unique-constraint races, e.g. two people inviting each other at the same moment.
+      if (constraint.includes("friend_request")) return json({ error: "There's already an open invite between you two." }, 409);
+      if (constraint.includes("friendship")) return json({ error: "You're already friends." }, 409);
+      return json({ error: "That username or email is already taken." }, 409);
+    }
     console.error(err);
     return json({ error: "Something went wrong. Please try again." }, 500);
   }

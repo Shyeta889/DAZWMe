@@ -1,1 +1,1 @@
-f_request_id,sender_id,recipient_id,f_request_status,created_at
+f_request_id,sender_id,recipient_id,request_type,f_request_status,message,expires_at,responded_at,created_at
