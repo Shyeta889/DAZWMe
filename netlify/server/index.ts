@@ -5,6 +5,7 @@
 //
 // Profile
 //   GET    /api/catalog                          hobby categories + hobbies (public)
+//   POST   /api/session                          record a fresh log-in in customer_account
 //   GET    /api/me                               my record, profile status and Hi Gem allowance
 //   POST   /api/me                               build my profile (join)
 //   PUT    /api/me                               edit my profile
@@ -41,6 +42,7 @@ import { and, desc, eq, gte, inArray, lt, or, sql, type SQL } from "drizzle-orm"
 import {
   appUser,
   conversation,
+  customerAccount,
   conversationParticipant,
   db,
   directConversation,
@@ -101,6 +103,7 @@ interface IdentityUser {
   id: string;
   email: string;
   name: string;
+  createdAt: Date | null;
 }
 
 // Short-lived cache so each request doesn't re-verify the same token.
@@ -133,7 +136,8 @@ async function currentIdentity(req: Request): Promise<IdentityUser | null> {
   const user: IdentityUser = {
     id: data.id,
     email: String(data.email).toLowerCase(),
-    name: data.user_metadata?.full_name ?? "",
+    name: String(data.user_metadata?.full_name ?? "").trim().slice(0, 200),
+    createdAt: data.created_at && !Number.isNaN(Date.parse(data.created_at)) ? new Date(data.created_at) : null,
   };
   if (tokenCache.size > 500) tokenCache.clear();
   tokenCache.set(token, { user, until: Date.now() + 60_000 });
@@ -382,6 +386,56 @@ async function catalog() {
   };
 }
 
+/* ---------- Customer accounts ---------- */
+
+// Save (or refresh) the customer_account row for whoever is logged in. Runs on every
+// GET /api/me, so a customer is in the database from their very first log-in, even
+// before they build a profile. `login: true` also counts it as a new log-in.
+async function recordCustomer(identity: IdentityUser, { login = false } = {}) {
+  const userId = await memberId(identity);
+  const now = new Date();
+  await db
+    .insert(customerAccount)
+    .values({
+      identityId: identity.id,
+      email: identity.email,
+      fullName: identity.name,
+      userId,
+      signedUpAt: identity.createdAt,
+      firstLoginAt: now,
+      lastLoginAt: now,
+      loginCount: 1,
+      lastSeenAt: now,
+    })
+    .onConflictDoUpdate({
+      target: customerAccount.identityId,
+      set: {
+        email: identity.email,
+        // Keep a saved name if Identity doesn't have one.
+        fullName: identity.name ? identity.name : sql`${customerAccount.fullName}`,
+        userId,
+        signedUpAt: sql`coalesce(${customerAccount.signedUpAt}, excluded.signed_up_at)`,
+        lastSeenAt: now,
+        ...(login ? { lastLoginAt: now, loginCount: sql`${customerAccount.loginCount} + 1` } : {}),
+      },
+    });
+}
+
+async function customerRecord(identityId: string) {
+  const [c] = await db.select().from(customerAccount).where(eq(customerAccount.identityId, identityId)).limit(1);
+  return c
+    ? {
+        email: c.email,
+        name: c.fullName,
+        signedUpAt: c.signedUpAt,
+        firstLoginAt: c.firstLoginAt,
+        lastLoginAt: c.lastLoginAt,
+        loginCount: c.loginCount,
+        profileBuilt: c.userId !== null,
+      }
+    : null;
+}
+
 /* ---------- Me ---------- */
 
 async function meById(userId: string) {
@@ -429,6 +483,7 @@ async function getMe(req: Request) {
     const v = await viewer(req, { allowDemo: true }); // throws 401 unless ?demo=1
     return { ...(await meById(v.userId)), demo: true };
   }
+  await recordCustomer(identity);
   const id = await memberId(identity);
   if (!id) return { joined: false, email: identity.email, name: identity.name };
   return { ...(await meById(id)), demo: false };
@@ -473,6 +528,11 @@ async function joinProfile(identity: IdentityUser, body: Record<string, unknown>
     await tx.insert(userProfile).values({ userId: created.id, bio: profile.bio });
     await tx.insert(userAvailabilitySlot).values(slots.map((s) => ({ userId: created.id, ...s })));
     await tx.insert(userHobby).values(hobbyIds.map((hobbyId) => ({ userId: created.id, hobbyId })));
+    // Link the customer's login record to the profile they just built.
+    await tx
+      .insert(customerAccount)
+      .values({ identityId: identity.id, email: identity.email, fullName: identity.name, userId: created.id, signedUpAt: identity.createdAt, loginCount: 1 })
+      .onConflictDoUpdate({ target: customerAccount.identityId, set: { userId: created.id, email: identity.email } });
     await tx.insert(notification).values({
       userId: created.id,
       notificationType: "welcome",
@@ -557,6 +617,8 @@ async function deleteAccount(userId: string) {
       .update(friendRequest)
       .set({ fRequestStatus: "expired" })
       .where(and(eq(friendRequest.recipientId, userId), eq(friendRequest.fRequestStatus, "pending")));
+    // The customer record goes too. It is saved again if they log in later.
+    await tx.delete(customerAccount).where(eq(customerAccount.userId, userId));
     // Everything else (profile, slots, hobbies, friendships, sent invites, notifications) cascades.
     await tx.delete(appUser).where(eq(appUser.userId, userId));
   });
@@ -1171,6 +1233,16 @@ const ID = "([0-9a-fA-F-]{36})";
 const routes: [string, RegExp, Handler][] = [
   ["GET", /^\/api\/catalog$/, async () => json(await catalog())],
 
+  [
+    "POST",
+    /^\/api\/session$/,
+    async (req) => {
+      assertSameOrigin(req);
+      const identity = await requireIdentity(req);
+      await recordCustomer(identity, { login: true });
+      return json({ customer: await customerRecord(identity.id) });
+    },
+  ],
   ["GET", /^\/api\/me$/, async (req) => json(await getMe(req))],
   [
     "POST",
