@@ -2,7 +2,7 @@
 // Tables and column names follow the Phase 2 design and the CSV files in
 // /sample_data, so the seeded rows line up one-to-one with the sample dataset.
 import { sql } from "drizzle-orm";
-import { boolean, check, index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 export const appUser = pgTable("app_user", {
   userId: uuid("user_id").primaryKey().defaultRandom(),
@@ -22,6 +22,28 @@ export const appUser = pgTable("app_user", {
   source: text("source").notNull().default("signup"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// One row per customer who has logged in with Netlify Identity. It is saved the first
+// time they log in (before they build a profile) and refreshed on every later visit.
+// user_id links to their app_user row once they've built their profile.
+export const customerAccount = pgTable(
+  "customer_account",
+  {
+    identityId: text("identity_id").primaryKey(),
+    email: text("email").notNull(),
+    fullName: text("full_name").notNull().default(""),
+    userId: uuid("user_id").references(() => appUser.userId, { onDelete: "set null" }),
+    // When the Identity account was created (sign-up time).
+    signedUpAt: timestamp("signed_up_at", { withTimezone: true }),
+    firstLoginAt: timestamp("first_login_at", { withTimezone: true }).notNull().defaultNow(),
+    // Updated each time they log in with their email and password (or confirm their email).
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }).notNull().defaultNow(),
+    loginCount: integer("login_count").notNull().default(0),
+    // Updated whenever they open the app while logged in, including saved sessions.
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("customer_account_email_idx").on(t.email), uniqueIndex("customer_account_user_idx").on(t.userId)],
+);
 
 export const hobbyCategory = pgTable("hobby_category", {
   hobbyCatId: uuid("hobby_cat_id").primaryKey().defaultRandom(),

@@ -13,6 +13,10 @@ Live site: https://dazwme-b4rr.netlify.app
 | Profile photos | Netlify Blobs | stored by `POST /api/me/photo` |
 | Log-in | Netlify Identity | `front-end/script.js` |
 
+**Log-in records.** Everyone who logs in gets a row in the `customer_account` table (email, name,
+sign-up date, first and last log-in, number of log-ins), saved on their first log-in even before they
+build a profile. Once they build their profile, the row links to their `app_user` record.
+
 **Profile.** Every member enters name, street address, city, state, ZIP, phone, email (from their login),
 at least one hobby, an optional photo, and their free time slots. Each day has three slots:
 Morning (8 am – 12 pm), Afternoon (12 – 5 pm) and Night (5 – 10 pm or later). Address, phone and email are private.

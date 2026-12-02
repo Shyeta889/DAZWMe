@@ -209,7 +209,10 @@ async function boot() {
                 showAuthPane("reset");
                 return;
             }
-            if (result?.type === "confirmation") sessionStorage.setItem("dz-flash", "Email confirmed. You're logged in.");
+            if (result?.type === "confirmation") {
+                sessionStorage.setItem("dz-flash", "Email confirmed. You're logged in.");
+                return enterAsMember({ login: true });
+            }
         } catch (err) {
             showScreen("auth");
             showAuthPane("main");
@@ -237,9 +240,12 @@ function applyMe(meData) {
     state.hiGems = meData.hiGems;
 }
 
-async function enterAsMember() {
+// `login: true` right after the person logs in, so the server records the log-in
+// in the customer_account table. Every /api/me call also saves their details there.
+async function enterAsMember({ login = false } = {}) {
     state.demo = false;
     try {
+        if (login) await api("/api/session", { method: "POST" }).catch((err) => console.warn("Couldn't record log-in", err));
         const [meData] = await Promise.all([api("/api/me"), loadCatalog()]);
         state.email = meData.email;
         if (!meData.joined) return openProfileForm("join", meData);
@@ -354,7 +360,7 @@ async function handleLogin(e) {
         await id.login($("#loginEmail").value.trim(), $("#loginPassword").value);
         form.reset();
         form.classList.remove("was-validated");
-        await enterAsMember();
+        await enterAsMember({ login: true });
     } catch (err) {
         showAlert($("#authAlert"), authErrorMessage(err, "Log-in failed. Please try again."));
     } finally {
@@ -379,7 +385,7 @@ async function handleSignup(e) {
         if (user.emailVerified || user.confirmedAt) {
             // Auto-confirmed: the account is ready, so start a session right away.
             await id.login(email, password);
-            await enterAsMember();
+            await enterAsMember({ login: true });
         } else {
             $("#confirmEmail").textContent = email;
             showAuthPane("confirm");
@@ -419,7 +425,7 @@ async function handleReset(e) {
     try {
         await Identity.updateUser({ password: $("#resetPassword").value });
         sessionStorage.setItem("dz-flash", "Password updated.");
-        await enterAsMember();
+        await enterAsMember({ login: true });
     } catch (err) {
         showAlert($("#resetAlert"), authErrorMessage(err, "We couldn't update your password."));
     } finally {
