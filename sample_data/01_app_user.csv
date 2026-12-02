@@ -1,7 +1,7 @@
-user_id,username,email,first_name,last_name,phone,zip_code,created_at
-d5000000-0000-4000-8000-000000000001,demo_alex,alex.demo@example.com,Alex,Rivera,202-555-0100,10001,2026-10-20T12:00:00.000Z
-d5000000-0000-4000-8000-000000000002,demo_jordan,jordan.demo@example.com,Jordan,Lee,202-555-0101,10002,2026-10-20T12:00:00.000Z
-d5000000-0000-4000-8000-000000000003,demo_casey,casey.demo@example.com,Casey,Morgan,202-555-0102,10003,2026-10-20T12:00:00.000Z
-d5000000-0000-4000-8000-000000000004,demo_riley,riley.demo@example.com,Riley,Parker,202-555-0103,02108,2026-10-20T12:00:00.000Z
-d5000000-0000-4000-8000-000000000005,demo_sam,sam.demo@example.com,Sam,Taylor,202-555-0104,10004,2026-10-20T12:00:00.000Z
-d5000000-0000-4000-8000-000000000006,demo_avery,avery.demo@example.com,Avery,Quinn,202-555-0105,02109,2026-10-20T12:00:00.000Z
+user_id,username,email,first_name,last_name,phone,street_address,city,state,zip_code,created_at
+d5000000-0000-4000-8000-000000000001,demo_alex,alex.demo@example.com,Alex,Rivera,202-555-0100,101 Sample Avenue,New York,NY,10001,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000002,demo_jordan,jordan.demo@example.com,Jordan,Lee,202-555-0101,202 Demo Street,New York,NY,10002,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000003,demo_casey,casey.demo@example.com,Casey,Morgan,202-555-0102,303 Example Road,New York,NY,10003,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000004,demo_riley,riley.demo@example.com,Riley,Parker,202-555-0103,404 Fiction Lane,Boston,MA,02108,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000005,demo_sam,sam.demo@example.com,Sam,Taylor,202-555-0104,505 Placeholder Place,New York,NY,10004,2026-10-20T12:00:00.000Z
+d5000000-0000-4000-8000-000000000006,demo_avery,avery.demo@example.com,Avery,Quinn,202-555-0105,606 Test Court,Boston,MA,02109,2026-10-20T12:00:00.000Z

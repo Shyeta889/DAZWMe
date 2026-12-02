@@ -1,4 +1,43 @@
-# DSWM Backend
+# DAZWMe · Do Awesome Zhit With Me
+
+Find people nearby who share your hobbies and are free at the same time.
+Live site: https://dazwme-b4rr.netlify.app
+
+## How the live site works
+
+| Part | Language | Files |
+|---|---|---|
+| Web page | HTML, CSS (Bootstrap 5 + media queries), JavaScript | `front-end/index.html`, `front-end/style.css`, `front-end/script.js` |
+| Server (API under `/api/*`) | TypeScript (Netlify Server) | `netlify/server/index.ts` |
+| Database (Postgres, Netlify Database) | SQL + Drizzle schema | `db/schema.ts`, `netlify/database/migrations/*/migration.sql` |
+| Profile photos | Netlify Blobs | stored by `POST /api/me/photo` |
+| Log-in | Netlify Identity | `front-end/script.js` |
+
+**Profile.** Every member enters name, street address, city, state, ZIP, phone, email (from their login),
+at least one hobby, an optional photo, and their free time slots. Each day has three slots:
+Morning (8 am – 12 pm), Afternoon (12 – 5 pm) and Night (5 – 10 pm or later). Address, phone and email are private.
+
+**Search.** `GET /api/matches` runs one SQL query that joins `app_user`, `user_hobby` and
+`user_availability_slot`. A match shares a hobby, lives in the same area (same first 3 ZIP digits,
+or the exact ZIP) and is free in the same day and slot. Filters: hobby, ZIP, area, day, slot.
+
+**Friends and messages (enforced on the server).**
+- A friend request becomes a friendship when it's accepted. The sender can delete it only after 3 days with no answer.
+- A Hi Gem becomes a friendship when the recipient replies. It expires after 7 days, can't be taken back,
+  and each member gets 3 per calendar month.
+- Becoming friends creates a direct conversation. Only the two friends can read or post in it.
+
+**Add / search / delete operations:** sign-up, sending requests, Hi Gems and messages (add);
+the match search (search); deleting a friend request, removing a hobby and deleting the account (delete).
+
+**Demo.** "Explore the read-only demo" shows the fictional sample data as the user Alex.
+
+---
+
+## Earlier prototype: Python / FastAPI backend (not deployed)
+
+The rest of this file describes an earlier FastAPI prototype kept for reference. The live site does not use it.
+
 
 This directory contains the backend for DSWM, built using **Python and FastAPI**. It handles API requests, data validation, and application business logic.
 

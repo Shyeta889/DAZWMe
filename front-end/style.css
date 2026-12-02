@@ -366,44 +366,6 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
     border-radius: 999px;
 }
 
-.day-dots { display: flex; gap: .25rem; }
-.day-dot {
-    width: 1.55rem; height: 1.55rem;
-    display: grid; place-items: center;
-    clip-path: var(--dz-cut);
-    font-size: .65rem; font-weight: 800;
-    background: #EFE6D4; color: #A08D72;
-}
-.day-dot.on { background: var(--dz-sand); color: var(--dz-bark); }
-.day-dot.both { background: var(--dz-gold-grad); color: var(--dz-bark-dark); }
-
-/* ---------- Availability: each day is a gem socket ---------- */
-.day-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .5rem; }
-@media (max-width: 575.98px) { .day-grid { grid-template-columns: repeat(4, 1fr); } }
-.day-toggle .btn {
-    width: 100%;
-    aspect-ratio: 1 / 1.1;
-    min-height: 3.5rem;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: .15rem;
-    border: 2px solid var(--dz-tan);
-    border-radius: 1rem;
-    background: var(--dz-cream);
-    color: var(--dz-bark-dark);
-    font-weight: 800;
-}
-.day-toggle .btn:hover { background: #FFF6E0; border-color: var(--dz-gold); }
-.day-toggle .btn small { font-weight: 600; font-size: .7rem; color: var(--bs-secondary-color); }
-.btn-check:checked + .btn.day-btn {
-    background: var(--dz-facets), var(--dz-emerald);
-    border-color: var(--dz-gold);
-    box-shadow: 0 0 0 1px var(--dz-gold-light) inset, 0 6px 16px rgba(47, 93, 58, .3);
-    color: var(--dz-cream);
-    text-shadow: 0 1px 2px rgba(20, 14, 8, .3);
-}
-.btn-check:checked + .btn.day-btn small { color: var(--dz-gold-light); }
-.btn-check:focus-visible + .btn.day-btn { outline: 3px solid var(--dz-gold); outline-offset: 2px; }
-
 /* ---------- Messages ---------- */
 .chat-card { height: clamp(26rem, calc(100dvh - 17rem), 40rem); }
 .chat-card > .row { height: 100%; }
@@ -458,7 +420,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .bottom-tabs {
     position: fixed; inset: auto 0 0 0;
     z-index: 1030;
-    display: grid; grid-template-columns: repeat(5, 1fr);
+    display: grid; grid-template-columns: repeat(6, 1fr);
     background: linear-gradient(180deg, #22402D, var(--dz-forest-800));
     border-top: 1px solid rgba(241, 216, 139, .3);
     box-shadow: 0 -8px 24px rgba(20, 38, 27, .2);
@@ -512,13 +474,6 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
     .chip-row .chip { flex: 0 0 auto; scroll-snap-align: start; white-space: nowrap; }
 }
 
-/* People: segmented control */
-.segmented .btn { font-weight: 700; }
-.segmented .btn .badge { background: var(--dz-sand); color: var(--dz-bark); }
-.segmented .btn-check:checked + .btn .badge { background: var(--dz-gold-grad); color: var(--dz-bark-dark); }
-@media (max-width: 575.98px) { .segmented { width: 100%; } .segmented .btn { flex: 1; } }
-.everyone-list .list-group-item { background: transparent; }
-
 /* Messages: list and chat side by side on tablets+, one at a time on phones */
 @media (max-width: 767.98px) {
     .chat-card { height: calc(100dvh - 19.5rem - env(safe-area-inset-bottom) - var(--banner-h, 0px)); min-height: 21rem; }
@@ -532,6 +487,134 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 
 .account-menu { min-width: 15rem; max-width: calc(100vw - 2rem); }
 @media (max-width: 575.98px) { .profile-cover { height: 6.5rem; } .avatar-xl { --size: 5.25rem; } .profile-head { margin-top: -2.6rem; } }
+
+/* =====================================================================
+   Profile photos, slots, matches, requests
+   ===================================================================== */
+.avatar-photo { padding: 0; overflow: hidden; }
+.avatar-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-xl.avatar-photo img { clip-path: var(--dz-cut); }
+.auth-points .auth-gem { padding: .5rem; color: var(--dz-emerald-bright); }
+.photo-picker .avatar-lg { --size: 5.5rem; }
+
+/* Availability: 7 days x 3 slots.
+   Tablets and up: one column per day, slots stacked. Phones: one row per day, three slots across. */
+.slot-legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .85rem; color: var(--bs-secondary-color); }
+.slot-legend-item { display: inline-flex; align-items: center; gap: .35rem; }
+.slot-legend-item strong { color: var(--dz-bark-dark); }
+.slot-legend-item i { font-size: 1rem; }
+
+.slot-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; }
+.slot-day { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+.slot-day-name {
+    text-align: center; font-weight: 800; font-size: .9rem; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--dz-forest-800); padding: .3rem 0;
+    border-bottom: 2px solid var(--dz-sand);
+}
+.slot-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .05rem;
+    min-height: 4.4rem; padding: .45rem .2rem;
+    border: 2px solid var(--dz-tan); border-radius: .9rem;
+    background: var(--dz-cream); color: var(--dz-bark-dark);
+    font-size: .78rem; line-height: 1.15;
+}
+.slot-btn i { font-size: 1.15rem; color: var(--dz-bark); }
+.slot-btn .slot-name { font-weight: 800; }
+.slot-btn small { font-size: .66rem; font-weight: 600; color: var(--bs-secondary-color); white-space: nowrap; }
+.slot-btn:hover { background: #FFF6E0; border-color: var(--dz-gold); }
+.btn-check:checked + .slot-btn {
+    color: var(--dz-cream); border-color: var(--dz-gold);
+    box-shadow: 0 0 0 1px var(--dz-gold-light) inset, 0 5px 14px rgba(47, 93, 58, .28);
+    text-shadow: 0 1px 2px rgba(20, 14, 8, .3);
+}
+.btn-check:checked + .slot-btn i, .btn-check:checked + .slot-btn small { color: var(--dz-gold-light); }
+.btn-check:checked + .slot-morning { background: var(--dz-facets), var(--dz-amber); }
+.btn-check:checked + .slot-afternoon { background: var(--dz-facets), var(--dz-emerald); }
+.btn-check:checked + .slot-night { background: var(--dz-facets), var(--dz-forest-800); }
+.btn-check:focus-visible + .slot-btn { outline: 3px solid var(--dz-gold); outline-offset: 2px; }
+
+@media (max-width: 767.98px) {
+    .slot-grid { grid-template-columns: 1fr; gap: .45rem; }
+    .slot-day { display: grid; grid-template-columns: 2.9rem repeat(3, minmax(0, 1fr)); align-items: stretch; gap: .4rem; }
+    .slot-day-name { display: grid; place-items: center; border-bottom: 0; border-right: 2px solid var(--dz-sand); padding: 0 .2rem 0 0; font-size: .8rem; }
+    .slot-btn { min-height: 3.6rem; }
+}
+@media (max-width: 379.98px) {
+    .slot-btn small { display: none; }
+    .slot-btn { font-size: .72rem; }
+}
+
+.slot-chip {
+    display: inline-flex; align-items: center; gap: .3rem;
+    padding: .2rem .6rem; border-radius: 999px;
+    font-size: .75rem; font-weight: 700;
+    background: var(--dz-sand); color: var(--dz-bark);
+}
+.slot-chip i { font-size: .85rem; }
+.slot-chip-morning i { color: var(--dz-amber); }
+.slot-chip-afternoon i { color: var(--dz-emerald); }
+.slot-chip-night i { color: var(--dz-forest-800); }
+.match-label { font-size: .68rem; letter-spacing: .08em; }
+
+.profile-week { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .5rem; }
+.profile-day { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: .3rem; padding: .5rem .65rem; border-radius: .8rem; background: var(--dz-parchment); border: 1px solid rgba(110, 84, 50, .15); }
+.profile-day > .fw-bold { width: 100%; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--dz-forest-800); }
+.profile-day.off { opacity: .6; }
+
+/* Search */
+.search-card { border-top: 4px solid transparent !important; border-image: var(--dz-gem-strip) 1; }
+.search-card .form-label { color: var(--dz-forest-800); letter-spacing: .02em; }
+
+/* Hi Gems */
+.hi-gem-pips { display: inline-flex; gap: .15rem; }
+.hi-gem-pip { width: 1.15rem; height: 1.15rem; color: var(--dz-tan); opacity: .7; }
+.hi-gem-pip.on { color: var(--dz-emerald-bright); opacity: 1; filter: drop-shadow(0 2px 3px rgba(47, 93, 58, .35)); }
+.hi-gem-meter { background: var(--dz-cream); border: 1px solid rgba(110, 84, 50, .2); border-radius: 999px; padding: .4rem .9rem; align-self: flex-start; }
+@media (min-width: 768px) { .hi-gem-meter { align-self: auto; } }
+.hi-gem-icon { width: 1.6rem; height: 1.6rem; color: var(--dz-emerald-bright); }
+.badge-gem { background: linear-gradient(135deg, #E6F2E9, #FBF0D3); color: var(--dz-forest-800); border: 1px solid rgba(212, 166, 58, .5); font-weight: 700; display: inline-flex; align-items: center; }
+.badge-gem .gem-mini { color: var(--dz-emerald); }
+.badge-declined { background: #F3DCD6; color: var(--dz-garnet); font-weight: 700; }
+.badge-expired { background: #ECE6DA; color: #7B6A55; font-weight: 700; }
+
+.gem-invite { border-left: 4px solid var(--dz-emerald) !important; }
+.gem-quote {
+    position: relative; margin: 0;
+    padding: .8rem 1rem .8rem 2.4rem;
+    background: #FBF4E4; border-radius: 1rem; border: 1px solid rgba(212, 166, 58, .35);
+    font-style: italic; white-space: pre-line;
+}
+.gem-quote::before {
+    content: ""; position: absolute; left: .85rem; top: .95rem; width: 1rem; height: 1rem;
+    background: var(--dz-gold);
+    -webkit-mask: var(--dz-sparkle-mask) center / contain no-repeat; mask: var(--dz-sparkle-mask) center / contain no-repeat;
+}
+.empty-card { padding: 1.25rem; border-radius: 1rem; border: 1px dashed rgba(110, 84, 50, .35); color: var(--bs-secondary-color); text-align: center; background: rgba(255, 250, 240, .6); }
+.sent-list .list-group-item { background: transparent; }
+
+/* Nav counts */
+.nav-count { background: var(--dz-gold-grad); color: var(--dz-bark-dark); font-size: .7rem; }
+.bottom-tabs .tab-count {
+    position: absolute; top: .3rem; left: calc(50% + .45rem);
+    min-width: 1.1rem; height: 1.1rem; padding: 0 .3rem; border-radius: 999px;
+    display: grid; place-items: center;
+    background: var(--dz-gold-grad); color: var(--dz-bark-dark); font-size: .62rem; font-weight: 800;
+    box-shadow: 0 0 0 2px var(--dz-forest-800);
+}
+.bottom-tabs .tab-count.d-none { display: none; }
+@media (max-width: 359.98px) { .bottom-tabs .tab { font-size: .62rem; } }
+
+/* Profile */
+.private-card { background: var(--dz-parchment); border: 1px solid rgba(110, 84, 50, .18); border-radius: 1rem; padding: 1rem 1.1rem .4rem; }
+.private-card dd { margin-bottom: .6rem; }
+.hobby-pill { display: inline-flex; align-items: center; gap: .25rem; }
+.hobby-remove {
+    border: 0; background: rgba(255, 250, 240, .2); color: inherit;
+    width: 1.35rem; height: 1.35rem; border-radius: 50%; display: inline-grid; place-items: center; padding: 0; line-height: 1;
+}
+.hobby-remove:hover, .hobby-remove:focus-visible { background: var(--dz-garnet); color: #fff; }
+.danger-card { border: 1px solid rgba(142, 59, 50, .35) !important; }
+.danger-card h2 { color: var(--dz-garnet); }
 
 /* =====================================================================
    Loading, auth and onboarding screens
@@ -565,7 +648,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .brand-tag-light { color: var(--dz-gold-light); }
 .script-light { transform: rotate(-3deg); }
 .auth-points li { color: rgba(255, 250, 240, .92); font-weight: 600; font-size: 1.05rem; display: flex; align-items: center; gap: .8rem; margin-bottom: .95rem; }
-.auth-points i {
+.auth-points i, .auth-points .auth-gem {
     width: 2.4rem; height: 2.4rem; display: inline-grid; place-items: center; flex: 0 0 auto;
     clip-path: var(--dz-cut);
     background: var(--dz-facets), rgba(241, 216, 139, .22);
