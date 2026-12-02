@@ -117,6 +117,55 @@ function readToken(req: Request): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+// Where this site's Identity service lives. Use the address the platform hands
+// the runtime when there is one, otherwise the site's own origin.
+function identityUrl(req: Request): URL {
+  const platformUrl = (globalThis as { netlifyIdentityContext?: { url?: string } }).netlifyIdentityContext?.url;
+  if (platformUrl) {
+    try {
+      return new URL(platformUrl.replace(/\/+$/, "") + "/user");
+    } catch {
+      // Fall through to the site's own origin.
+    }
+  }
+  return new URL("/.netlify/identity/user", req.url);
+}
+
+// Returns the Identity user for a token, or null if Identity rejects the token.
+// Throws 503 if the check can't reach Identity at all, so the page doesn't
+// mistake that for an expired session.
+async function fetchIdentityUser(req: Request, token: string): Promise<Record<string, any> | null> {
+  const url = identityUrl(req);
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, Accept: "application/json" };
+  // When the site is private (Netlify team login), this check goes back through the
+  // same gate the visitor already passed. Pass along the visitor's own cookies,
+  // which carry that team-login session, so the gate lets it through. Only to
+  // this site's own origin.
+  const cookie = req.headers.get("cookie");
+  if (cookie && url.origin === new URL(req.url).origin) headers.Cookie = cookie;
+
+  let res: Response;
+  try {
+    res = await fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(8000) });
+  } catch (err) {
+    console.error("Identity check failed: couldn't reach", url.origin, err);
+    throw new HttpError(503, "We couldn't check your log-in right now. Please try again in a moment.");
+  }
+
+  const isJson = (res.headers.get("content-type") ?? "").includes("application/json");
+  if (res.ok && isJson) return await res.json();
+  // Identity itself answers in JSON when a token is expired, forged or for a deleted user.
+  if (isJson && res.status >= 400 && res.status < 500) return null;
+
+  // Anything else (an HTML "log in with Netlify" page, a redirect, a 5xx) means
+  // something in front of Identity blocked the check, not that the token is bad.
+  console.error(
+    `Identity check blocked: ${url.origin}${url.pathname} answered ${res.status} (${res.headers.get("content-type") ?? "no content type"}). ` +
+      "If the site is private or password-protected, make it public so the server can verify log-ins.",
+  );
+  throw new HttpError(503, "We couldn't check your log-in right now. Please try again in a moment.");
+}
+
 async function currentIdentity(req: Request): Promise<IdentityUser | null> {
   const token = readToken(req);
   if (!token) return null;
@@ -126,11 +175,7 @@ async function currentIdentity(req: Request): Promise<IdentityUser | null> {
 
   // Ask this site's Identity service who the token belongs to. It rejects
   // expired or forged tokens, so no signing secret is needed here.
-  const res = await fetch(new URL("/.netlify/identity/user", req.url), {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) return null;
-  const data = await res.json();
+  const data = await fetchIdentityUser(req, token);
   if (!data?.id || !data?.email) return null;
 
   const user: IdentityUser = {

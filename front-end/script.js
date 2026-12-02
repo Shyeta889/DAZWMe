@@ -258,7 +258,9 @@ async function enterAsMember({ login = false } = {}) {
         showAuthPane("main");
         showAlert($("#authAlert"), err.status === 401
             ? "Your session has expired. Please log in again."
-            : "We couldn't load your profile. Please try again in a moment.");
+            : err.status === 503
+                ? err.message
+                : "We couldn't load your profile. Please try again in a moment.");
     }
 }
 
