@@ -36,6 +36,7 @@
 //
 // Read-only demo: GET requests with ?demo=1 and no login act as the sample user Alex
 // and only ever show the fictional sample users.
+// Imports the tools for storing photos, handling web requests and working with the database.
 import { getStore } from "@netlify/blobs";
 import type { Config } from "@netlify/server";
 import { and, desc, eq, gte, inArray, lt, or, sql, type SQL } from "drizzle-orm";
@@ -58,15 +59,18 @@ import {
   userProfile,
 } from "../../db/index.ts";
 
+// Directs all web requests starting with /api/ to this backend.
 export const config: Config = { path: "/api/*" };
 
 /* ---------- Constants ---------- */
 
+// Lists the valid days and time slots used throughout the app.
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
 const SLOTS = ["morning", "afternoon", "night"] as const;
 type Day = (typeof DAYS)[number];
 type Slot = (typeof SLOTS)[number];
 
+// Sets the rules for Hi Gems, friend requests and photo uploads.
 const HI_GEM_LIMIT = 3; // per calendar month (UTC)
 const HI_GEM_TTL_DAYS = 7; // a Hi Gem expires after 7 days with no reply
 const REQUEST_DELETE_AFTER_DAYS = 3; // a friend request can be deleted after 3 days with no response
@@ -74,9 +78,11 @@ const DAY_MS = 86_400_000;
 const DEMO_USER_ID = "d5000000-0000-4000-8000-000000000001"; // Alex, from sample_data
 const PHOTO_MAX_BYTES = 2_000_000;
 
+// Allows database operations to use either the main connection or a transaction.
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Exec = typeof db | Tx;
 
+// Stores an error message along with its HTTP status code.
 class HttpError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -85,6 +91,7 @@ class HttpError extends Error {
   }
 }
 
+// Returns data to the front end as JSON and prevents caching.
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -94,11 +101,13 @@ async function rows<T>(exec: Exec, query: SQL): Promise<T[]> {
   return Array.isArray(result) ? result : (result.rows ?? []);
 }
 
+// Creates a photo URL and opens the storage area for profile photos.
 const photoUrl = (key: string | null | undefined) => (key ? `/api/photos/${key}` : null);
 const photos = () => getStore("profile-photos");
 
 /* ---------- Auth: verify the Netlify Identity token ---------- */
 
+// Describes the information returned for a logged-in user.
 interface IdentityUser {
   id: string;
   email: string;
@@ -109,6 +118,7 @@ interface IdentityUser {
 // Short-lived cache so each request doesn't re-verify the same token.
 const tokenCache = new Map<string, { user: IdentityUser; until: number }>();
 
+// Reads the login token from the request header or cookie.
 function readToken(req: Request): string | null {
   const header = req.headers.get("authorization");
   if (header?.toLowerCase().startsWith("bearer ")) return header.slice(7).trim();
@@ -166,6 +176,7 @@ async function fetchIdentityUser(req: Request, token: string): Promise<Record<st
   throw new HttpError(503, "We couldn't check your log-in right now. Please try again in a moment.");
 }
 
+// Checks the login token and temporarily remembers verified users.
 async function currentIdentity(req: Request): Promise<IdentityUser | null> {
   const token = readToken(req);
   if (!token) return null;
@@ -189,12 +200,14 @@ async function currentIdentity(req: Request): Promise<IdentityUser | null> {
   return user;
 }
 
+// Stops the request if the user is not logged in.
 async function requireIdentity(req: Request): Promise<IdentityUser> {
   const identity = await currentIdentity(req);
   if (!identity) throw new HttpError(401, "Please log in first.");
   return identity;
 }
 
+// Finds the profile ID connected to the login account.
 async function memberId(identity: IdentityUser): Promise<string | null> {
   const [u] = await db.select({ id: appUser.userId }).from(appUser).where(eq(appUser.identityId, identity.id)).limit(1);
   return u?.id ?? null;
@@ -206,6 +219,7 @@ interface Viewer {
 }
 
 // Who is asking. Logged-in members act as themselves; read-only GETs with ?demo=1 act as Alex.
+// Identifies the logged-in user or allows the sample user for permitted demo requests.
 async function viewer(req: Request, { allowDemo = false } = {}): Promise<Viewer> {
   const identity = await currentIdentity(req);
   if (identity) {
@@ -219,6 +233,7 @@ async function viewer(req: Request, { allowDemo = false } = {}): Promise<Viewer>
   throw new HttpError(401, "Please log in first.");
 }
 
+// Returns the ID of the member making the request.
 async function member(req: Request): Promise<string> {
   return (await viewer(req)).userId;
 }
@@ -229,6 +244,7 @@ function assertSameOrigin(req: Request) {
   if (origin && origin !== new URL(req.url).origin) throw new HttpError(403, "Cross-site request refused.");
 }
 
+// Checks the request origin and requires JSON data.
 function assertSameOriginJson(req: Request) {
   assertSameOrigin(req);
   if (!(req.headers.get("content-type") ?? "").includes("application/json")) {
@@ -236,6 +252,7 @@ function assertSameOriginJson(req: Request) {
   }
 }
 
+// Reads JSON sent by the front end and rejects invalid data.
 async function readJson(req: Request): Promise<Record<string, unknown>> {
   try {
     const body = await req.json();
@@ -250,6 +267,7 @@ async function readJson(req: Request): Promise<Record<string, unknown>> {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Removes extra spaces and checks whether text meets the field requirements.
 function cleanText(value: unknown, field: string, { min = 0, max = 100, required = false } = {}): string {
   const text = typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
   if (required && !text) throw new HttpError(400, `${field} is required.`);
@@ -266,11 +284,13 @@ function cleanMessage(value: unknown, field: string, max: number): string {
   return text;
 }
 
+// Checks that an ID follows the expected UUID format.
 function cleanUuid(value: unknown, what = "record"): string {
   if (typeof value !== "string" || !UUID_RE.test(value)) throw new HttpError(400, `That ${what} ID isn't valid.`);
   return value.toLowerCase();
 }
 
+// Checks that the ZIP code is in a valid format.
 function cleanZip(value: unknown, required = true): string {
   const zip = typeof value === "string" ? value.trim() : "";
   if (!zip && !required) return "";
@@ -278,6 +298,7 @@ function cleanZip(value: unknown, required = true): string {
   return zip;
 }
 
+// Checks the phone number format and number of digits.
 function cleanPhone(value: unknown): string {
   const phone = cleanText(value, "Phone number", { required: true, max: 25 });
   const digits = phone.replace(/\D/g, "");
@@ -287,6 +308,7 @@ function cleanPhone(value: unknown): string {
   return phone;
 }
 
+// Checks whether a day or time slot is in the allowed list.
 const isDay = (v: unknown): v is Day => DAYS.includes(v as Day);
 const isSlot = (v: unknown): v is Slot => SLOTS.includes(v as Slot);
 
@@ -305,6 +327,7 @@ function cleanSlots(value: unknown): { dayOfWeek: Day; timeSlot: Slot }[] {
   return out;
 }
 
+// Removes invalid and duplicate hobby IDs and checks that the hobbies exist.
 async function cleanHobbyIds(value: unknown): Promise<string[]> {
   if (!Array.isArray(value)) return [];
   const ids = [...new Set(value.filter((v): v is string => typeof v === "string" && UUID_RE.test(v)))].slice(0, 50);
@@ -313,6 +336,7 @@ async function cleanHobbyIds(value: unknown): Promise<string[]> {
   return found.map((h) => h.id);
 }
 
+// Checks the personal information submitted in the profile form.
 function cleanProfile(body: Record<string, unknown>) {
   const firstName = cleanText(body.firstName, "First name", { required: true, max: 50 });
   const lastName = cleanText(body.lastName, "Last name", { required: true, max: 50 });
@@ -327,12 +351,14 @@ function cleanProfile(body: Record<string, unknown>) {
 
 /* ---------- Shared queries ---------- */
 
+// Finds the start of this month and the start of next month in UTC.
 function monthWindow(now = new Date()) {
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
   return { start, next };
 }
 
+// Counts Hi Gems already sent this month and calculates how many remain.
 async function hiGemAllowance(exec: Exec, userId: string) {
   const { start, next } = monthWindow();
   const [{ used }] = await exec
@@ -358,6 +384,7 @@ async function expireHiGems() {
     );
 }
 
+// Checks whether the member has supplied the required profile details.
 async function profileStatus(userId: string) {
   const [[u], [{ hobbies }], [{ slots }]] = await Promise.all([
     db.select().from(appUser).where(eq(appUser.userId, userId)).limit(1),
@@ -373,11 +400,13 @@ async function profileStatus(userId: string) {
   return { complete: missing.length === 0, missing };
 }
 
+// Stops certain actions until the required profile information is complete.
 async function requireComplete(userId: string) {
   const status = await profileStatus(userId);
   if (!status.complete) throw new HttpError(409, `Finish your profile first: add your ${status.missing.join(", ")}.`);
 }
 
+// Checks whether either person has blocked the other.
 async function isBlocked(exec: Exec, a: string, b: string) {
   const [hit] = await exec
     .select({ x: userBlock.blockerId })
@@ -392,8 +421,10 @@ async function isBlocked(exec: Exec, a: string, b: string) {
   return Boolean(hit);
 }
 
+// Sorts two IDs so a friendship can be looked up in a consistent order.
 const pair = (a: string, b: string) => (a < b ? [a, b] : [b, a]);
 
+// Searches the friendship table for an existing connection.
 async function areFriends(exec: Exec, a: string, b: string) {
   const [lo, hi] = pair(a, b);
   const [f] = await exec
@@ -406,6 +437,7 @@ async function areFriends(exec: Exec, a: string, b: string) {
 
 /* ---------- Catalog ---------- */
 
+// Retrieves hobby categories, hobbies and counts of members who saved them.
 async function catalog() {
   const [categories, hobbies] = await Promise.all([
     db.select().from(hobbyCategory).orderBy(hobbyCategory.hobbyCatName),
@@ -466,6 +498,7 @@ async function recordCustomer(identity: IdentityUser, { login = false } = {}) {
     });
 }
 
+// Retrieves the login history and profile status for a customer.
 async function customerRecord(identityId: string) {
   const [c] = await db.select().from(customerAccount).where(eq(customerAccount.identityId, identityId)).limit(1);
   return c
@@ -483,6 +516,7 @@ async function customerRecord(identityId: string) {
 
 /* ---------- Me ---------- */
 
+// Collects a member’s profile, saved hobbies and available times from several tables.
 async function meById(userId: string) {
   const [[u], [p], saved, slots, allowance, status] = await Promise.all([
     db.select().from(appUser).where(eq(appUser.userId, userId)).limit(1),
@@ -522,6 +556,7 @@ async function meById(userId: string) {
   };
 }
 
+// Returns the current member’s details or the sample profile in demo mode.
 async function getMe(req: Request) {
   const identity = await currentIdentity(req);
   if (!identity) {
@@ -534,6 +569,7 @@ async function getMe(req: Request) {
   return { ...(await meById(id)), demo: false };
 }
 
+// Validates a new profile and adds the related records to the database.
 async function joinProfile(identity: IdentityUser, body: Record<string, unknown>) {
   if (await memberId(identity)) throw new HttpError(409, "You've already built your profile.");
 
@@ -553,6 +589,7 @@ async function joinProfile(identity: IdentityUser, body: Record<string, unknown>
   if (clash?.username === username) throw new HttpError(409, "That username is taken. Try another.");
   if (clash) throw new HttpError(409, "That email already has a profile.");
 
+  // Uses a transaction so related database changes succeed together or are rolled back.
   await db.transaction(async (tx) => {
     const [created] = await tx
       .insert(appUser)
@@ -586,6 +623,7 @@ async function joinProfile(identity: IdentityUser, body: Record<string, unknown>
   });
 }
 
+// Validates and updates an existing profile.
 async function updateProfile(userId: string, body: Record<string, unknown>) {
   const profile = cleanProfile(body);
   // Hobbies and slots are optional here; when sent (finishing an older profile) they replace the saved ones.
@@ -622,6 +660,7 @@ async function updateProfile(userId: string, body: Record<string, unknown>) {
   });
 }
 
+// Replaces the saved availability records with the selected time slots.
 async function setSlots(userId: string, body: Record<string, unknown>) {
   const slots = cleanSlots(body.slots);
   if (!slots.length) throw new HttpError(400, "Pick at least one time slot. Matches need a shared day and time.");
@@ -631,12 +670,14 @@ async function setSlots(userId: string, body: Record<string, unknown>) {
   });
 }
 
+// Adds a hobby to the member’s saved hobbies without creating a duplicate.
 async function addHobby(userId: string, hobbyId: string) {
   const [h] = await db.select({ id: hobby.hobbyId, name: hobby.hobbyName }).from(hobby).where(eq(hobby.hobbyId, hobbyId)).limit(1);
   if (!h) throw new HttpError(404, "That hobby doesn't exist.");
   await db.insert(userHobby).values({ userId, hobbyId }).onConflictDoNothing();
 }
 
+// Deletes a saved hobby while requiring the member to keep at least one.
 async function removeHobby(userId: string, hobbyId: string) {
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(userHobby).where(eq(userHobby.userId, userId));
   const deleted = await db
@@ -648,6 +689,7 @@ async function removeHobby(userId: string, hobbyId: string) {
   }
 }
 
+// Removes the member’s application records and attempts to remove their stored photo.
 async function deleteAccount(userId: string) {
   const [p] = await db.select({ key: userProfile.photoKey }).from(userProfile).where(eq(userProfile.userId, userId)).limit(1);
   await db.transaction(async (tx) => {
@@ -672,6 +714,7 @@ async function deleteAccount(userId: string) {
 
 /* ---------- Photos (Netlify Blobs) ---------- */
 
+// Lists supported image formats and checks the actual file contents.
 const PHOTO_TYPES: Record<string, { ext: string; magic: (b: Uint8Array) => boolean }> = {
   "image/jpeg": { ext: "jpg", magic: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
   "image/png": { ext: "png", magic: (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 },
@@ -683,6 +726,7 @@ const PHOTO_TYPES: Record<string, { ext: string; magic: (b: Uint8Array) => boole
 const EXT_TYPES: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
 const PHOTO_KEY_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
 
+// Validates an uploaded image, saves it and updates the profile photo reference.
 async function uploadPhoto(req: Request, userId: string) {
   assertSameOrigin(req);
   const type = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
@@ -704,12 +748,14 @@ async function uploadPhoto(req: Request, userId: string) {
   return { photoUrl: photoUrl(key) };
 }
 
+// Clears the stored photo reference and attempts to delete the old image.
 async function removePhoto(userId: string) {
   const [old] = await db.select({ key: userProfile.photoKey }).from(userProfile).where(eq(userProfile.userId, userId)).limit(1);
   await db.update(userProfile).set({ photoKey: null, updatedAt: sql`now()` }).where(eq(userProfile.userId, userId));
   if (old?.key) await photos().delete(old.key).catch(() => null);
 }
 
+// Retrieves a saved image using its storage key.
 async function servePhoto(key: string) {
   if (!PHOTO_KEY_RE.test(key)) return new Response("Not found", { status: 404 });
   const data = await photos().get(key, { type: "arrayBuffer" });
@@ -735,6 +781,7 @@ interface Relationship {
   expiresAt?: string | null;
 }
 
+// Looks up relationships between the current member and other users.
 async function relationships(me: string, others: string[]) {
   const map = new Map<string, Relationship & { hiGemSent: boolean }>();
   for (const id of others) map.set(id, { state: "none", hiGemSent: false });
@@ -786,6 +833,7 @@ async function relationships(me: string, others: string[]) {
 // A match shares at least one hobby, lives in the same area (same first 3 ZIP digits,
 // or the exact ZIP) and is free in at least one of the same day + time slots.
 
+// Searches the database for people using location, hobby and availability filters.
 async function searchMatches(v: Viewer, url: URL) {
   if (!v.demo) await requireComplete(v.userId);
   await expireHiGems();
@@ -814,6 +862,7 @@ async function searchMatches(v: Viewer, url: URL) {
   const slotCond = slot ? sql`s.time_slot = ${slot}` : sql`TRUE`;
   const demoCond = v.demo ? sql`u.source = 'sample'` : sql`TRUE`;
 
+  // Runs a SQL query joining user, profile, hobby and availability records.
   const found = await rows<{
     id: string;
     username: string;
@@ -881,6 +930,7 @@ async function searchMatches(v: Viewer, url: URL) {
 
 /* ---------- Invites ---------- */
 
+// Retrieves received and sent friend requests and Hi Gems.
 async function invites(v: Viewer) {
   await expireHiGems();
   const me = v.userId;
@@ -945,6 +995,7 @@ async function invites(v: Viewer) {
 }
 
 // Checks shared by friend requests and Hi Gems.
+// Checks whether a member is allowed to send an invitation to another person.
 async function assertCanInvite(exec: Exec, me: string, recipientId: string) {
   if (recipientId === me) throw new HttpError(400, "Pick someone else to connect with.");
   const [recipient] = await exec.select({ id: appUser.userId, first: appUser.firstName }).from(appUser).where(eq(appUser.userId, recipientId)).limit(1);
@@ -975,11 +1026,13 @@ async function assertCanInvite(exec: Exec, me: string, recipientId: string) {
   return recipient;
 }
 
+// Retrieves the sender’s name for notifications.
 async function senderName(exec: Exec, userId: string) {
   const [u] = await exec.select({ first: appUser.firstName }).from(appUser).where(eq(appUser.userId, userId)).limit(1);
   return u?.first ?? "Someone";
 }
 
+// Adds a new friend request after checking the invitation rules.
 async function sendFriendRequest(me: string, body: Record<string, unknown>) {
   await requireComplete(me);
   await expireHiGems();
@@ -999,6 +1052,7 @@ async function sendFriendRequest(me: string, body: Record<string, unknown>) {
   });
 }
 
+// Checks the monthly limit and saves a Hi Gem greeting.
 async function sendHiGem(me: string, body: Record<string, unknown>) {
   await requireComplete(me);
   await expireHiGems();
@@ -1045,6 +1099,7 @@ async function sendHiGem(me: string, body: Record<string, unknown>) {
 }
 
 // Creates the friendship, its direct conversation and both participants, all in one transaction.
+// Creates or reuses a conversation and connects the two members as friends.
 async function makeFriends(tx: Tx, a: string, b: string, requestId: string, context: string) {
   const existing = await areFriends(tx, a, b);
   if (existing?.c) return existing.c;
@@ -1063,6 +1118,7 @@ async function makeFriends(tx: Tx, a: string, b: string, requestId: string, cont
   return conv.id;
 }
 
+// Finds a hobby that both members have saved.
 async function sharedHobbyContext(exec: Exec, a: string, b: string, fallback: string) {
   const [h] = await rows<{ name: string }>(
     exec,
@@ -1072,6 +1128,7 @@ async function sharedHobbyContext(exec: Exec, a: string, b: string, fallback: st
   return h ? `${fallback} · ${h.name}` : fallback;
 }
 
+// Updates a pending friend request and creates a friendship when accepted.
 async function respondToFriendRequest(me: string, id: string, accept: boolean) {
   return db.transaction(async (tx) => {
     const [r] = await tx
@@ -1100,6 +1157,7 @@ async function respondToFriendRequest(me: string, id: string, accept: boolean) {
   });
 }
 
+// Deletes a pending friend request only when the sender and waiting period meet the rules.
 async function deleteFriendRequest(me: string, id: string) {
   const [r] = await db.select().from(friendRequest).where(and(eq(friendRequest.fRequestId, id), eq(friendRequest.senderId, me))).limit(1);
   if (!r) throw new HttpError(404, "That request doesn't exist.");
@@ -1127,6 +1185,7 @@ async function deleteFriendRequest(me: string, id: string) {
   return { deleted: id };
 }
 
+// Accepts a valid Hi Gem reply and opens a conversation between the two members.
 async function replyToHiGem(me: string, id: string, body: Record<string, unknown>) {
   const text = cleanMessage(body.message, "Your reply", 1000);
   return db.transaction(async (tx) => {
@@ -1171,6 +1230,7 @@ async function replyToHiGem(me: string, id: string, body: Record<string, unknown
 
 /* ---------- Messages (friends only) ---------- */
 
+// Retrieves the member’s conversations.
 async function conversations(me: string) {
   const list = await rows<Record<string, any>>(
     db,
@@ -1205,6 +1265,7 @@ async function conversations(me: string) {
 }
 
 // Only the two friends in a conversation may read or write it.
+// Checks that the member belongs to an allowed conversation between friends.
 async function assertCanChat(me: string, conversationId: string) {
   const [ok] = await rows<{ other: string }>(
     db,
@@ -1223,6 +1284,7 @@ async function assertCanChat(me: string, conversationId: string) {
   if (!ok) throw new HttpError(403, "You can only message your friends.");
 }
 
+// Retrieves messages for an authorized conversation, optionally after a given time.
 async function listMessages(me: string, conversationId: string, after: string | null) {
   await assertCanChat(me, conversationId);
   const afterDate = after && !Number.isNaN(Date.parse(after)) ? new Date(after) : null;
@@ -1235,6 +1297,7 @@ async function listMessages(me: string, conversationId: string, after: string | 
   return { messages: list.reverse() };
 }
 
+// Validates a chat message and inserts it into the message table.
 async function sendMessage(me: string, conversationId: string, body: Record<string, unknown>) {
   await assertCanChat(me, conversationId);
   const text = cleanMessage(body.text, "Your message", 1000);
@@ -1247,6 +1310,7 @@ async function sendMessage(me: string, conversationId: string, body: Record<stri
 
 /* ---------- Notifications ---------- */
 
+// Retrieves the member’s latest visible notifications.
 async function notifications(me: string) {
   const list = await db
     .select({
@@ -1263,6 +1327,7 @@ async function notifications(me: string) {
   return { notifications: list };
 }
 
+// Updates unread notifications to read.
 async function markNotificationsRead(me: string) {
   await db
     .update(notification)
@@ -1275,6 +1340,7 @@ async function markNotificationsRead(me: string) {
 type Handler = (req: Request, params: string[], url: URL) => Promise<Response>;
 const ID = "([0-9a-fA-F-]{36})";
 
+// Connects each HTTP method and API address to the function that handles it.
 const routes: [string, RegExp, Handler][] = [
   ["GET", /^\/api\/catalog$/, async () => json(await catalog())],
 
@@ -1441,6 +1507,7 @@ const routes: [string, RegExp, Handler][] = [
   ],
 ];
 
+// Matches the incoming request to a route and returns its result or an error.
 export default async function handler(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, "");
