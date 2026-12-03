@@ -4,9 +4,14 @@
 # netlify/database/migrations). Log-in uses Netlify Identity and profile
 # photos are stored in Netlify Blobs.
 # The Python/FastAPI backend in this repo is not deployed by Netlify.
+# Tells Netlify how to prepare and publish the website.
 [build]
+  # No build command is needed because the front end uses plain HTML, CSS and JavaScript.
   command = ""
+  # Uses the front-end folder as the public website.
   publish = "front-end"
 
+# Sets the environment used by Netlify during the build.
 [build.environment]
+  # Uses Node.js version 24 for the build environment.
   NODE_VERSION = "24"
