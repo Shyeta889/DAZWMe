@@ -13,29 +13,41 @@
 const IDENTITY_URL = "https://cdn.jsdelivr.net/npm/@netlify/identity@2.0.1/+esm";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
-const DAY_SHORT = { monday: "Mon", tuesday: "Tue", wednesday: "Wed", thursday: "Thu", friday: "Fri", saturday: "Sat", sunday: "Sun" };
-const DAY_LONG = { monday: "Monday", tuesday: "Tuesday", wednesday: "Wednesday", thursday: "Thursday", friday: "Friday", saturday: "Saturday", sunday: "Sunday" };
+const DAY_SHORT = {
+    monday: "Mon",
+    tuesday: "Tue",
+    wednesday: "Wed",
+    thursday: "Thu",
+    friday: "Fri",
+    saturday: "Sat",
+    sunday: "Sun"
+};
+const DAY_LONG = {
+    monday: "Monday",
+    tuesday: "Tuesday",
+    wednesday: "Wednesday",
+    thursday: "Thursday",
+    friday: "Friday",
+    saturday: "Saturday",
+    sunday: "Sunday"
+};
 const SLOTS = ["morning", "afternoon", "night"];
-const SLOT_NAME = { morning: "Morning", afternoon: "Afternoon", night: "Night" };
-const SLOT_TIME = { morning: "8 am – 12 pm", afternoon: "12 pm – 5 pm", night: "5 pm – 10 pm or later" };
-const SLOT_TIME_SHORT = { morning: "8a–12p", afternoon: "12–5p", night: "5–10p+" };
-const SLOT_ICON = { morning: "bi-sunrise", afternoon: "bi-sun", night: "bi-moon-stars" };
+const SLOT_NAME = {morning: "Morning", afternoon: "Afternoon", night: "Night"};
+const SLOT_TIME = {morning: "8 am – 12 pm", afternoon: "12 pm – 5 pm", night: "5 pm – 10 pm or later"};
+const SLOT_TIME_SHORT = {morning: "8a–12p", afternoon: "12–5p", night: "5–10p+"};
+const SLOT_ICON = {morning: "bi-sunrise", afternoon: "bi-sun", night: "bi-moon-stars"};
 const HI_GEM_DEFAULT = "Hi! 💎 Want to hang out sometime?";
 
 // Every hobby category is a gem. Known categories get their own stone; anything new gets a fallback.
 const CATEGORY_STYLE = {
-    "Reading and Learning": { gem: "Amber", cut: "gem-octa", icon: "bi-book", color: "#9A6418" },
-    "Fitness and Outdoors": { gem: "Emerald", cut: "gem-crystal", icon: "bi-tree", color: "#2F7D4F" },
-    "Music and Arts": { gem: "Garnet", cut: "gem-brilliant", icon: "bi-palette", color: "#8E3B32" },
+    "Reading and Learning": {gem: "Amber", cut: "gem-octa", icon: "bi-book", color: "#9A6418"},
+    "Fitness and Outdoors": {gem: "Emerald", cut: "gem-crystal", icon: "bi-tree", color: "#2F7D4F"},
+    "Music and Arts": {gem: "Garnet", cut: "gem-brilliant", icon: "bi-palette", color: "#8E3B32"},
 };
-const FALLBACK_GEM = { gem: "Topaz", cut: "gem-brilliant", icon: "bi-stars", color: "#A3741F" };
+const FALLBACK_GEM = {gem: "Topaz", cut: "gem-brilliant", icon: "bi-stars", color: "#A3741F"};
 const HOBBY_ICON = {
     Reading: "bi-book-half", History: "bi-bank", Gym: "bi-heart-pulse",
     Hiking: "bi-signpost-split", Guitar: "bi-music-note-beamed", Painting: "bi-brush",
-    "Piano Playing": "bi-music-note-list", Basketball: "bi-dribbble", "Studying for a Class": "bi-mortarboard",
-    "Studying Black History": "bi-globe-americas", "Reading Black Authors": "bi-journal-bookmark",
-    "Studying Conspiracy Theories": "bi-eye", "Studying Astrology": "bi-moon-stars",
-    "Researching the History of Tarot": "bi-suit-diamond",
 };
 // Jewel tones for gem-cut avatars (all dark enough for white initials).
 const AVATAR_COLORS = ["#2F7D4F", "#8E3B32", "#9A6418", "#2E6E62", "#5D6B24", "#7A4E2A", "#3F5E2E", "#8A5A12"];
@@ -46,7 +58,7 @@ const state = {
     email: "",
     me: null,               // my full (private) record
     complete: false,
-    hiGems: { limit: 3, used: 0, remaining: 3, resetsAt: null },
+    hiGems: {limit: 3, used: 0, remaining: 3, resetsAt: null},
     view: "discover",
     category: "all",
     search: "",
@@ -57,7 +69,7 @@ const state = {
     matchQuery: null,
     matchesLoading: false,
     matchesError: "",
-    invites: { incoming: [], outgoing: [] },
+    invites: {incoming: [], outgoing: []},
     conversations: [],
     messages: {},           // conversationId -> [{ id, from, text, at }]
     activeConv: null,
@@ -80,7 +92,10 @@ const byId = (list, id) => list.find((x) => x.id === id);
 const fullName = (u) => `${u.first} ${u.last}`.trim();
 const initials = (u) => ((u.first?.[0] ?? "") + (u.last?.[0] ?? "")).toUpperCase() || "?";
 const isDemo = () => state.demo;
-const slotLabel = (key) => { const [d, s] = key.split(":"); return `${DAY_SHORT[d]} ${SLOT_NAME[s]}`; };
+const slotLabel = (key) => {
+    const [d, s] = key.split(":");
+    return `${DAY_SHORT[d]} ${SLOT_NAME[s]}`;
+};
 const slotSort = (a, b) => {
     const [da, sa] = a.split(":"), [db, sb] = b.split(":");
     return DAYS.indexOf(da) - DAYS.indexOf(db) || SLOTS.indexOf(sa) - SLOTS.indexOf(sb);
@@ -91,13 +106,20 @@ function colorFor(id) {
     for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     return AVATAR_COLORS[h % AVATAR_COLORS.length];
 }
+
 const catStyle = (cat) => CATEGORY_STYLE[cat?.name] ?? FALLBACK_GEM;
 const gemSvg = (style, cls = "gem-mini") => `<svg class="${cls}" style="color:${style.color}" aria-hidden="true"><use href="#${style.cut}"/></svg>`;
 const hobbyIcon = (h) => HOBBY_ICON[h.name] ?? catStyle(byId(state.categories, h.cat)).icon;
 const hobbyName = (id) => byId(state.hobbies, id)?.name ?? "";
 
 function escapeHtml(str) {
-    return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    }[c]));
 }
 
 function avatarHtml(u, size = "") {
@@ -108,16 +130,18 @@ function avatarHtml(u, size = "") {
 }
 
 function formatTime(iso) {
-    return new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    return new Date(iso).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
 }
+
 function formatDate(iso) {
-    return new Date(iso).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+    return new Date(iso).toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"});
 }
+
 // "in 2 days", "in 5 hours", "3 days ago"
 function relTime(iso) {
     const diff = new Date(iso).getTime() - Date.now();
     const abs = Math.abs(diff);
-    const rtf = new Intl.RelativeTimeFormat([], { numeric: "auto" });
+    const rtf = new Intl.RelativeTimeFormat([], {numeric: "auto"});
     if (abs < 3_600_000) return rtf.format(Math.round(diff / 60_000), "minute");
     if (abs < 86_400_000) return rtf.format(Math.round(diff / 3_600_000), "hour");
     return rtf.format(Math.round(diff / 86_400_000), "day");
@@ -138,6 +162,7 @@ function showAlert(el, message, kind = "danger") {
     el.className = `alert alert-${kind}`;
     el.textContent = message;
 }
+
 const hideAlert = (el) => el.classList.add("d-none");
 
 function demoBlocked() {
@@ -147,13 +172,13 @@ function demoBlocked() {
 }
 
 /* ---------- API ---------- */
-async function api(path, { method = "GET", body, raw } = {}) {
+async function api(path, {method = "GET", body, raw} = {}) {
     // The read-only demo asks the server to answer as the sample user Alex.
     const url = isDemo() && method === "GET" && path !== "/api/catalog" ? `${path}${path.includes("?") ? "&" : "?"}demo=1` : path;
     const send = () => fetch(url, {
         method,
         credentials: "same-origin",
-        headers: raw ? { "Content-Type": raw.type } : body ? { "Content-Type": "application/json" } : {},
+        headers: raw ? {"Content-Type": raw.type} : body ? {"Content-Type": "application/json"} : {},
         body: raw ?? (body ? JSON.stringify(body) : undefined),
     });
     let res = await send();
@@ -200,7 +225,7 @@ function showAuthPane(name) {
 
 /* ---------- Boot ---------- */
 async function boot() {
-    toast = bootstrap.Toast.getOrCreateInstance($("#appToast"), { delay: 3600 });
+    toast = bootstrap.Toast.getOrCreateInstance($("#appToast"), {delay: 3600});
     wireEvents();
 
     const id = await loadIdentity();
@@ -215,7 +240,7 @@ async function boot() {
             }
             if (result?.type === "confirmation") {
                 sessionStorage.setItem("dz-flash", "Email confirmed. You're logged in.");
-                return enterAsMember({ login: true });
+                return enterAsMember({login: true});
             }
         } catch (err) {
             showScreen("auth");
@@ -246,10 +271,10 @@ function applyMe(meData) {
 
 // `login: true` right after the person logs in, so the server records the log-in
 // in the customer_account table. Every /api/me call also saves their details there.
-async function enterAsMember({ login = false } = {}) {
+async function enterAsMember({login = false} = {}) {
     state.demo = false;
     try {
-        if (login) await api("/api/session", { method: "POST" }).catch((err) => console.warn("Couldn't record log-in", err));
+        if (login) await api("/api/session", {method: "POST"}).catch((err) => console.warn("Couldn't record log-in", err));
         const [meData] = await Promise.all([api("/api/me"), loadCatalog()]);
         state.email = meData.email;
         if (!meData.joined) return openProfileForm("join", meData);
@@ -303,16 +328,19 @@ async function startApp() {
     // The demo banner takes vertical space; the phone chat layout subtracts it.
     $("#appShell").style.setProperty("--banner-h", `${$("#demoBanner").offsetHeight}px`);
     resetSearchForm();
-    showView("discover", { scroll: false });
+    showView("discover", {scroll: false});
 
-    await Promise.all([runSearch({ quiet: true }), refreshInvites(), refreshConversations(), refreshNotifications()]);
+    await Promise.all([runSearch({quiet: true}), refreshInvites(), refreshConversations(), refreshNotifications()]);
     render();
 
     clearInterval(pollTimer);
     pollTimer = setInterval(pollBackground, 20_000);
 
     const flash = sessionStorage.getItem("dz-flash");
-    if (flash) { sessionStorage.removeItem("dz-flash"); notify(flash); }
+    if (flash) {
+        sessionStorage.removeItem("dz-flash");
+        notify(flash);
+    }
 }
 
 function stopTimers() {
@@ -341,11 +369,16 @@ function authErrorMessage(err, fallback) {
     // gotrue-js keeps the HTTP status on the original error.
     switch (err?.status ?? err?.cause?.status) {
         case 400:
-        case 401: return "That email and password don't match. Try again.";
-        case 403: return "Sign-ups are closed right now. Ask the site owner for an invite.";
-        case 422: return msg || "Check your email and password and try again.";
-        case 429: return "Too many attempts. Please wait a few minutes and try again.";
-        default: return msg || fallback;
+        case 401:
+            return "That email and password don't match. Try again.";
+        case 403:
+            return "Sign-ups are closed right now. Ask the site owner for an invite.";
+        case 422:
+            return msg || "Check your email and password and try again.";
+        case 429:
+            return "Too many attempts. Please wait a few minutes and try again.";
+        default:
+            return msg || fallback;
     }
 }
 
@@ -366,7 +399,7 @@ async function handleLogin(e) {
         await id.login($("#loginEmail").value.trim(), $("#loginPassword").value);
         form.reset();
         form.classList.remove("was-validated");
-        await enterAsMember({ login: true });
+        await enterAsMember({login: true});
     } catch (err) {
         showAlert($("#authAlert"), authErrorMessage(err, "Log-in failed. Please try again."));
     } finally {
@@ -385,13 +418,13 @@ async function handleSignup(e) {
     try {
         const id = await loadIdentity();
         if (!id) throw new Error("Sign-up couldn't load. Check your connection and try again.");
-        const user = await id.signup(email, password, { full_name: $("#signupName").value.trim() });
+        const user = await id.signup(email, password, {full_name: $("#signupName").value.trim()});
         form.reset();
         form.classList.remove("was-validated");
         if (user.emailVerified || user.confirmedAt) {
             // Auto-confirmed: the account is ready, so start a session right away.
             await id.login(email, password);
-            await enterAsMember({ login: true });
+            await enterAsMember({login: true});
         } else {
             $("#confirmEmail").textContent = email;
             showAuthPane("confirm");
@@ -429,9 +462,9 @@ async function handleReset(e) {
     if (!requireValid(form)) return;
     setBusy(form, true);
     try {
-        await Identity.updateUser({ password: $("#resetPassword").value });
+        await Identity.updateUser({password: $("#resetPassword").value});
         sessionStorage.setItem("dz-flash", "Password updated.");
-        await enterAsMember({ login: true });
+        await enterAsMember({login: true});
     } catch (err) {
         showAlert($("#resetAlert"), authErrorMessage(err, "We couldn't update your password."));
     } finally {
@@ -441,7 +474,11 @@ async function handleReset(e) {
 
 async function logout() {
     if (!isDemo()) {
-        try { await Identity?.logout(); } catch (err) { console.warn(err); }
+        try {
+            await Identity?.logout();
+        } catch (err) {
+            console.warn(err);
+        }
     }
     stopTimers();
     for (const id of ["#personModal", "#hiGemModal", "#confirmModal", "#deleteAccountModal"]) bootstrap.Modal.getInstance($(id))?.hide();
@@ -516,7 +553,7 @@ function renderPhotoPreview(u) {
     let url = u?.photoUrl ?? null;
     if (state.pendingPhoto instanceof Blob) url = URL.createObjectURL(state.pendingPhoto);
     if (state.pendingPhoto === "remove") url = null;
-    const who = { id: u?.id ?? "new", first: $("#obFirst").value || "?", last: $("#obLast").value };
+    const who = {id: u?.id ?? "new", first: $("#obFirst").value || "?", last: $("#obLast").value};
     el.className = `avatar avatar-lg ${url ? "avatar-photo" : ""}`;
     el.style.setProperty("--avatar-bg", colorFor(who.id));
     el.innerHTML = url ? `<img src="${escapeHtml(url)}" alt="">` : escapeHtml(initials(who));
@@ -558,8 +595,11 @@ async function handleProfileSubmit(e) {
     $("#obHobbiesError").classList.toggle("d-none", hobbies.length > 0);
     $("#obSlotsError").classList.toggle("d-none", slots.length > 0);
     if (!valid || !hobbies.length || !slots.length) {
-        (form.querySelector(":invalid") ?? (!hobbies.length ? $("#obHobbies") : $("#obSlots"))).scrollIntoView({ behavior: "smooth", block: "center" });
-        form.querySelector(":invalid")?.focus({ preventScroll: true });
+        (form.querySelector(":invalid") ?? (!hobbies.length ? $("#obHobbies") : $("#obSlots"))).scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+        form.querySelector(":invalid")?.focus({preventScroll: true});
         return;
     }
     setBusy(form, true);
@@ -578,15 +618,15 @@ async function handleProfileSubmit(e) {
             hobbies,
             slots,
         };
-        let meData = await api("/api/me", { method: mode === "join" ? "POST" : "PUT", body });
+        let meData = await api("/api/me", {method: mode === "join" ? "POST" : "PUT", body});
         if (state.pendingPhoto instanceof Blob) {
             try {
-                await api("/api/me/photo", { method: "POST", raw: state.pendingPhoto });
+                await api("/api/me/photo", {method: "POST", raw: state.pendingPhoto});
             } catch (err) {
                 sessionStorage.setItem("dz-flash", `Profile saved, but the photo didn't upload: ${err.message}`);
             }
         } else if (state.pendingPhoto === "remove") {
-            await api("/api/me/photo", { method: "DELETE" }).catch(() => null);
+            await api("/api/me/photo", {method: "DELETE"}).catch(() => null);
         }
         if (state.pendingPhoto) meData = await api("/api/me");
         state.pendingPhoto = null;
@@ -599,7 +639,7 @@ async function handleProfileSubmit(e) {
             const flash = sessionStorage.getItem("dz-flash");
             sessionStorage.removeItem("dz-flash");
             notify(flash);
-            await runSearch({ quiet: true, reset: true });
+            await runSearch({quiet: true, reset: true});
             showView("profile");
         } else {
             await startApp();
@@ -607,7 +647,7 @@ async function handleProfileSubmit(e) {
         }
     } catch (err) {
         showAlert($("#onboardAlert"), err.message);
-        $("#onboardAlert").scrollIntoView({ behavior: "smooth", block: "center" });
+        $("#onboardAlert").scrollIntoView({behavior: "smooth", block: "center"});
     } finally {
         setBusy(form, false);
     }
@@ -616,11 +656,11 @@ async function handleProfileSubmit(e) {
 function editProfile() {
     if (demoBlocked()) return;
     bootstrap.Modal.getInstance($("#personModal"))?.hide();
-    openProfileForm("edit", { email: state.email, user: state.me });
+    openProfileForm("edit", {email: state.email, user: state.me});
 }
 
 /* ---------- Navigation ---------- */
-function showView(name, { scroll = true } = {}) {
+function showView(name, {scroll = true} = {}) {
     state.view = name;
     $$(".view").forEach((v) => v.classList.toggle("d-none", v.id !== `view-${name}`));
     $$(".app-navbar .nav-link[data-view], .bottom-tabs .tab").forEach((link) => {
@@ -636,7 +676,7 @@ function showView(name, { scroll = true } = {}) {
     }
     if (name === "requests") refreshInvites().then(renderRequests).catch(() => null);
     render();
-    if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
+    if (scroll) window.scrollTo({top: 0, behavior: "smooth"});
 }
 
 /* ---------- Data loading ---------- */
@@ -646,7 +686,7 @@ async function refreshMe() {
 
 async function refreshInvites() {
     const data = await api("/api/invites");
-    state.invites = { incoming: data.incoming, outgoing: data.outgoing };
+    state.invites = {incoming: data.incoming, outgoing: data.outgoing};
     state.hiGems = data.hiGems;
 }
 
@@ -664,7 +704,7 @@ async function refreshNotifications() {
 function resetSearchForm() {
     $("#qHobby").innerHTML = `<option value="">Any of my hobbies</option>` + state.categories.map((c) => `
         <optgroup label="${escapeHtml(c.name)}">${state.hobbies.filter((h) => h.cat === c.id)
-            .map((h) => `<option value="${h.id}">${escapeHtml(h.name)}</option>`).join("")}</optgroup>`).join("");
+        .map((h) => `<option value="${h.id}">${escapeHtml(h.name)}</option>`).join("")}</optgroup>`).join("");
     $("#qDay").innerHTML = `<option value="">When I'm free</option>` + DAYS.map((d) => `<option value="${d}">${DAY_LONG[d]}</option>`).join("");
     $("#qSlot").innerHTML = `<option value="">Any time</option>` + SLOTS.map((s) => `<option value="${s}">${SLOT_NAME[s]} · ${SLOT_TIME_SHORT[s]}</option>`).join("");
     $("#qHobby").value = "";
@@ -687,7 +727,7 @@ function searchParams() {
 const isDefaultSearch = () => !$("#qHobby").value && !$("#qDay").value && !$("#qSlot").value
     && $("#qArea").value === "nearby" && $("#qZip").value.trim() === (state.me?.zip ?? "").slice(0, 5);
 
-async function runSearch({ quiet = false, reset = false } = {}) {
+async function runSearch({quiet = false, reset = false} = {}) {
     if (reset) resetSearchForm();
     const form = $("#searchForm");
     const zip = $("#qZip");
@@ -735,7 +775,7 @@ function renderStats() {
 }
 
 function renderCategories() {
-    const chips = [{ id: "all", name: "All" }, ...state.categories];
+    const chips = [{id: "all", name: "All"}, ...state.categories];
     $("#categoryFilters").innerHTML = chips.map((c) => `
         <button type="button" class="btn chip ${state.category === c.id ? "active" : ""}" data-category="${c.id}"
                 aria-pressed="${state.category === c.id}">
@@ -794,11 +834,11 @@ async function toggleHobby(id, button) {
     const removing = state.me.hobbies.includes(id);
     if (button) button.disabled = true;
     try {
-        applyMe(await api(`/api/me/hobbies/${id}`, { method: removing ? "DELETE" : "POST" }));
+        applyMe(await api(`/api/me/hobbies/${id}`, {method: removing ? "DELETE" : "POST"}));
         h.fans += removing ? -1 : 1;
         notify(removing ? `Removed ${h.name} from your hobbies.` : `Saved ${h.name}! We'll find people nearby who love it too.`);
         render();
-        runSearch({ quiet: true, reset: true });
+        runSearch({quiet: true, reset: true});
     } catch (err) {
         notify(err.message);
         if (button) button.disabled = false;
@@ -808,9 +848,13 @@ async function toggleHobby(id, button) {
 /* ---------- People: matches ---------- */
 function hiGemMeterHtml() {
     const g = state.hiGems;
-    const gems = Array.from({ length: g.limit }, (_, i) =>
+    const gems = Array.from({length: g.limit}, (_, i) =>
         `<svg class="hi-gem-pip ${i < g.remaining ? "on" : ""}" aria-hidden="true"><use href="#gem-brilliant"/></svg>`).join("");
-    const resets = g.resetsAt ? new Date(g.resetsAt).toLocaleDateString([], { month: "short", day: "numeric", timeZone: "UTC" }) : "";
+    const resets = g.resetsAt ? new Date(g.resetsAt).toLocaleDateString([], {
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC"
+    }) : "";
     return `<div class="d-flex align-items-center gap-2" title="New Hi Gems arrive on ${resets}">
         <span class="hi-gem-pips">${gems}</span>
         <span class="small fw-semibold"><span class="text-primary">${g.remaining} of ${g.limit}</span> Hi Gems left${resets ? ` · new on ${resets}` : ""}</span>
@@ -818,7 +862,7 @@ function hiGemMeterHtml() {
 }
 
 function inviteButtons(m, size = "btn-sm") {
-    const rel = m.relationship ?? { state: "none" };
+    const rel = m.relationship ?? {state: "none"};
     if (rel.state === "friends") {
         return `<button class="btn ${size} btn-primary" data-message="${rel.conversationId}"><i class="bi bi-chat-dots me-1"></i>Message</button>`;
     }
@@ -849,7 +893,9 @@ function slotChips(keys, limit = 6) {
 }
 
 function renderPeople() {
-    $$("[data-hi-gem-meter]").forEach((el) => { el.innerHTML = hiGemMeterHtml(); });
+    $$("[data-hi-gem-meter]").forEach((el) => {
+        el.innerHTML = hiGemMeterHtml();
+    });
     $("#searchSummary").textContent = state.matchesLoading ? "Searching the database…" : state.matchesError ? "" : describeQuery(state.matchQuery, state.matches.length);
 
     if (state.matchesLoading && !state.matches.length) {
@@ -885,9 +931,9 @@ function renderPeople() {
                     <div class="small fw-bold text-uppercase text-body-secondary mb-1 match-label">Shared hobbies</div>
                     <div class="d-flex flex-wrap gap-1 mb-3">
                         ${m.hobbies.map((hid) => {
-                            const name = hobbyName(hid);
-                            return name ? `<span class="badge rounded-pill ${m.sharedHobbies.includes(hid) ? "text-bg-primary" : "badge-cat"}">${escapeHtml(name)}</span>` : "";
-                        }).join("")}
+        const name = hobbyName(hid);
+        return name ? `<span class="badge rounded-pill ${m.sharedHobbies.includes(hid) ? "text-bg-primary" : "badge-cat"}">${escapeHtml(name)}</span>` : "";
+    }).join("")}
                     </div>
                     <div class="small fw-bold text-uppercase text-body-secondary mb-1 match-label">Free at the same time</div>
                     <div class="d-flex flex-wrap gap-1 mb-3 flex-grow-1 align-content-start">${slotChips(m.sharedSlots)}</div>
@@ -917,7 +963,7 @@ function openPerson(id) {
 }
 
 async function afterInviteChange(personId) {
-    await Promise.all([runSearch({ quiet: true }), refreshInvites()]).catch(() => null);
+    await Promise.all([runSearch({quiet: true}), refreshInvites()]).catch(() => null);
     renderBadges();
     render();
     if (personId && $("#personModal").classList.contains("show")) openPerson(personId);
@@ -927,7 +973,7 @@ async function addFriend(id, button) {
     if (demoBlocked()) return;
     if (button) button.disabled = true;
     try {
-        const created = await api("/api/friend-requests", { method: "POST", body: { recipientId: id } });
+        const created = await api("/api/friend-requests", {method: "POST", body: {recipientId: id}});
         notify(`Friend request sent to ${created.to}. You can delete it after 3 days if there's no answer.`);
     } catch (err) {
         notify(err.message);
@@ -956,7 +1002,10 @@ async function sendHiGem(e) {
     hideAlert($("#hiGemAlert"));
     setBusy(form, true);
     try {
-        const created = await api("/api/hi-gems", { method: "POST", body: { recipientId: state.hiGemTarget, message: $("#hiGemText").value || HI_GEM_DEFAULT } });
+        const created = await api("/api/hi-gems", {
+            method: "POST",
+            body: {recipientId: state.hiGemTarget, message: $("#hiGemText").value || HI_GEM_DEFAULT}
+        });
         state.hiGems = created.hiGems;
         bootstrap.Modal.getInstance($("#hiGemModal")).hide();
         notify(`Hi Gem sent to ${created.to}! ${created.hiGems.remaining} left this month.`);
@@ -971,7 +1020,10 @@ async function sendHiGem(e) {
 /* ---------- Requests ---------- */
 function renderBadges() {
     const n = state.invites.incoming.length;
-    $$("[data-request-count]").forEach((el) => { el.textContent = n; el.classList.toggle("d-none", n === 0); });
+    $$("[data-request-count]").forEach((el) => {
+        el.textContent = n;
+        el.classList.toggle("d-none", n === 0);
+    });
 }
 
 function personLine(p) {
@@ -986,7 +1038,9 @@ const STATUS_BADGE = {
 };
 
 function renderRequests() {
-    $$("[data-hi-gem-meter]").forEach((el) => { el.innerHTML = hiGemMeterHtml(); });
+    $$("[data-hi-gem-meter]").forEach((el) => {
+        el.innerHTML = hiGemMeterHtml();
+    });
     const gems = state.invites.incoming.filter((r) => r.type === "hi_gem");
     const reqs = state.invites.incoming.filter((r) => r.type === "friend");
 
@@ -1039,7 +1093,7 @@ function renderRequests() {
         return `
         <li class="list-group-item py-3">
             <div class="d-flex align-items-center gap-3">
-                ${avatarHtml(r.person ?? { id: r.id, first: "?" }, "avatar-sm")}
+                ${avatarHtml(r.person ?? {id: r.id, first: "?"}, "avatar-sm")}
                 <div class="flex-grow-1 min-w-0">
                     <div class="text-truncate">${personLine(r.person)}</div>
                     <div class="small text-body-secondary">
@@ -1057,10 +1111,13 @@ async function respondRequest(id, accept, button) {
     if (demoBlocked()) return;
     if (button) button.disabled = true;
     try {
-        const res = await api(`/api/friend-requests/${id}/${accept ? "accept" : "decline"}`, { method: "POST" });
+        const res = await api(`/api/friend-requests/${id}/${accept ? "accept" : "decline"}`, {method: "POST"});
         notify(accept ? "You're friends now! Your chat is ready." : "Request declined.");
         await afterInviteChange();
-        if (accept) { await refreshConversations(); openConversation(res.conversationId); }
+        if (accept) {
+            await refreshConversations();
+            openConversation(res.conversationId);
+        }
     } catch (err) {
         notify(err.message);
         if (button) button.disabled = false;
@@ -1074,7 +1131,7 @@ async function replyHiGem(form) {
     if (!requireValid(form)) return;
     setBusy(form, true);
     try {
-        const res = await api(`/api/hi-gems/${id}/reply`, { method: "POST", body: { message: input.value } });
+        const res = await api(`/api/hi-gems/${id}/reply`, {method: "POST", body: {message: input.value}});
         notify("Reply sent. You're friends now!");
         await afterInviteChange();
         await refreshConversations();
@@ -1088,6 +1145,7 @@ async function replyHiGem(form) {
 }
 
 let confirmAction = null;
+
 function askConfirm(title, body, okLabel, action) {
     $("#confirmTitle").textContent = title;
     $("#confirmBody").textContent = body;
@@ -1101,7 +1159,7 @@ function deleteRequest(id) {
     const r = byId(state.invites.outgoing, id);
     askConfirm("Delete this friend request?", `It has waited ${relTime(r.createdAt).replace(" ago", "")} with no answer. ${r.person?.first ?? "They"} won't be able to accept it any more.`, "Delete request", async () => {
         try {
-            await api(`/api/friend-requests/${id}`, { method: "DELETE" });
+            await api(`/api/friend-requests/${id}`, {method: "DELETE"});
             notify("Friend request deleted.");
         } catch (err) {
             notify(err.message);
@@ -1147,7 +1205,8 @@ async function pollChat() {
             await refreshConversations();
             renderConversationList();
         }
-    } catch { /* try again next tick */ }
+    } catch { /* try again next tick */
+    }
 }
 
 function renderConversationList() {
@@ -1215,7 +1274,7 @@ async function sendChat(text) {
     if (demoBlocked()) return;
     const id = state.activeConv;
     try {
-        const m = await api(`/api/conversations/${id}/messages`, { method: "POST", body: { text } });
+        const m = await api(`/api/conversations/${id}/messages`, {method: "POST", body: {text}});
         (state.messages[id] ??= []).push(m);
         renderChat();
         await refreshConversations();
@@ -1231,13 +1290,13 @@ function slotGrid(prefix, selected) {
         <div class="slot-day" role="group" aria-label="${DAY_LONG[d]}">
             <div class="slot-day-name">${DAY_SHORT[d]}</div>
             ${SLOTS.map((s) => {
-                const key = `${d}:${s}`;
-                return `
+        const key = `${d}:${s}`;
+        return `
                 <input type="checkbox" class="btn-check" id="${prefix}-${d}-${s}" value="${key}" ${selected.has(key) ? "checked" : ""} autocomplete="off">
                 <label class="btn slot-btn slot-${s}" for="${prefix}-${d}-${s}" title="${DAY_LONG[d]} ${SLOT_NAME[s].toLowerCase()}, ${SLOT_TIME[s]}">
                     <i class="bi ${SLOT_ICON[s]}" aria-hidden="true"></i><span class="slot-name">${SLOT_NAME[s]}</span><small>${SLOT_TIME_SHORT[s]}</small>
                 </label>`;
-            }).join("")}
+    }).join("")}
         </div>`).join("");
 }
 
@@ -1272,10 +1331,10 @@ async function saveAvailability(form) {
     if (!slots.length) return notify("Pick at least one slot. Matches need a shared day and time.");
     setBusy(form, true);
     try {
-        applyMe(await api("/api/me/availability", { method: "PUT", body: { slots } }));
+        applyMe(await api("/api/me/availability", {method: "PUT", body: {slots}}));
         notify(`Saved: free ${slots.length} slot${slots.length === 1 ? "" : "s"} a week.`);
         render();
-        runSearch({ quiet: true, reset: true });
+        runSearch({quiet: true, reset: true});
     } catch (err) {
         notify(`Couldn't save your week: ${err.message}`);
     } finally {
@@ -1334,7 +1393,7 @@ async function deleteAccount(e) {
     if ($("#deleteConfirmText").value !== "DELETE") return;
     setBusy(form, true);
     try {
-        await api("/api/me", { method: "DELETE", body: { confirm: "DELETE" } });
+        await api("/api/me", {method: "DELETE", body: {confirm: "DELETE"}});
         bootstrap.Modal.getInstance($("#deleteAccountModal")).hide();
         stopTimers();
         state.me = null;
@@ -1387,7 +1446,10 @@ function render() {
     renderStats();
     renderBadges();
     renderNotifications();
-    if (state.view === "discover") { renderCategories(); renderHobbies(); }
+    if (state.view === "discover") {
+        renderCategories();
+        renderHobbies();
+    }
     if (state.view === "people") renderPeople();
     if (state.view === "requests") renderRequests();
     if (state.view === "messages") renderMessages();
@@ -1401,41 +1463,56 @@ function wireEvents() {
         const t = e.target.closest("[data-view],[data-category],[data-toggle-hobby],[data-person],[data-add-friend],[data-hi-gem],[data-message],[data-conv],[data-preset],[data-logout],[data-auth-pane],[data-reveal],[data-accept],[data-decline],[data-delete-request],[data-edit-profile]");
         if (!t) return;
 
-        if (t.dataset.logout !== undefined) { e.preventDefault(); logout(); }
-        else if (t.dataset.authPane) { e.preventDefault(); showAuthPane(t.dataset.authPane); }
-        else if (t.dataset.reveal) {
+        if (t.dataset.logout !== undefined) {
+            e.preventDefault();
+            logout();
+        } else if (t.dataset.authPane) {
+            e.preventDefault();
+            showAuthPane(t.dataset.authPane);
+        } else if (t.dataset.reveal) {
             const input = document.getElementById(t.dataset.reveal);
             const show = input.type === "password";
             input.type = show ? "text" : "password";
             t.innerHTML = `<i class="bi ${show ? "bi-eye-slash" : "bi-eye"}"></i>`;
             t.setAttribute("aria-label", show ? "Hide password" : "Show password");
-        }
-        else if (t.dataset.editProfile !== undefined) { e.preventDefault(); editProfile(); }
-        else if (t.dataset.view) {
+        } else if (t.dataset.editProfile !== undefined) {
+            e.preventDefault();
+            editProfile();
+        } else if (t.dataset.view) {
             e.preventDefault();
             bootstrap.Modal.getInstance($("#personModal"))?.hide();
             if (t.dataset.view === "messages" && t.closest(".bottom-tabs, .app-navbar")) state.chatOpen = false;
             showView(t.dataset.view);
-        }
-        else if (t.dataset.category) { state.category = t.dataset.category; renderCategories(); renderHobbies(); }
-        else if (t.dataset.toggleHobby) { e.stopPropagation(); toggleHobby(t.dataset.toggleHobby, t); }
-        else if (t.dataset.person) { e.preventDefault(); openPerson(t.dataset.person); }
-        else if (t.dataset.addFriend) { e.stopPropagation(); addFriend(t.dataset.addFriend, t); }
-        else if (t.dataset.hiGem) { e.stopPropagation(); openHiGem(t.dataset.hiGem); }
-        else if (t.dataset.message) { e.stopPropagation(); openConversation(t.dataset.message); }
-        else if (t.dataset.accept) respondRequest(t.dataset.accept, true, t);
+        } else if (t.dataset.category) {
+            state.category = t.dataset.category;
+            renderCategories();
+            renderHobbies();
+        } else if (t.dataset.toggleHobby) {
+            e.stopPropagation();
+            toggleHobby(t.dataset.toggleHobby, t);
+        } else if (t.dataset.person) {
+            e.preventDefault();
+            openPerson(t.dataset.person);
+        } else if (t.dataset.addFriend) {
+            e.stopPropagation();
+            addFriend(t.dataset.addFriend, t);
+        } else if (t.dataset.hiGem) {
+            e.stopPropagation();
+            openHiGem(t.dataset.hiGem);
+        } else if (t.dataset.message) {
+            e.stopPropagation();
+            openConversation(t.dataset.message);
+        } else if (t.dataset.accept) respondRequest(t.dataset.accept, true, t);
         else if (t.dataset.decline) {
             if (demoBlocked()) return;
             askConfirm("Decline this request?", "They'll see it was declined. You can still match later.", "Decline", () => respondRequest(t.dataset.decline, false));
-        }
-        else if (t.dataset.deleteRequest) deleteRequest(t.dataset.deleteRequest);
+        } else if (t.dataset.deleteRequest) deleteRequest(t.dataset.deleteRequest);
         else if (t.dataset.conv) {
             state.activeConv = t.dataset.conv;
             state.chatOpen = true;
             renderMessages();
-            $("#chatText").focus({ preventScroll: true });
-        }
-        else if (t.dataset.preset) applyPreset(t.dataset.preset);
+            $("#chatText").focus({preventScroll: true});
+        } else if (t.dataset.preset) applyPreset(t.dataset.preset);
     });
 
     // Auth
@@ -1448,24 +1525,49 @@ function wireEvents() {
 
     // Profile form
     $("#onboardForm").addEventListener("submit", handleProfileSubmit);
-    $("#onboardCancel").addEventListener("click", () => { showScreen("app"); showView("profile", { scroll: false }); });
-    $("#obBio").addEventListener("input", (e) => { $("#obBioCount").textContent = `${e.target.value.length} / 280`; });
-    $("#obUsername").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/[^A-Za-z0-9_]/g, ""); });
+    $("#onboardCancel").addEventListener("click", () => {
+        showScreen("app");
+        showView("profile", {scroll: false});
+    });
+    $("#obBio").addEventListener("input", (e) => {
+        $("#obBioCount").textContent = `${e.target.value.length} / 280`;
+    });
+    $("#obUsername").addEventListener("input", (e) => {
+        e.target.value = e.target.value.replace(/[^A-Za-z0-9_]/g, "");
+    });
     $("#obPhoto").addEventListener("change", handlePhotoPick);
-    $("#obPhotoRemove").addEventListener("click", () => { state.pendingPhoto = "remove"; renderPhotoPreview(state.profileMode === "join" ? null : state.me); });
-    for (const id of ["#obFirst", "#obLast"]) $(id).addEventListener("input", () => { if (!$("#obPhotoPreview img")) renderPhotoPreview(state.profileMode === "join" ? null : state.me); });
+    $("#obPhotoRemove").addEventListener("click", () => {
+        state.pendingPhoto = "remove";
+        renderPhotoPreview(state.profileMode === "join" ? null : state.me);
+    });
+    for (const id of ["#obFirst", "#obLast"]) $(id).addEventListener("input", () => {
+        if (!$("#obPhotoPreview img")) renderPhotoPreview(state.profileMode === "join" ? null : state.me);
+    });
     $("#obHobbies").addEventListener("change", () => $("#obHobbiesError").classList.add("d-none"));
     $("#obSlots").addEventListener("change", () => $("#obSlotsError").classList.add("d-none"));
 
     // App
-    $("#hobbySearch").addEventListener("input", (e) => { state.search = e.target.value; renderHobbies(); });
-    $("#searchForm").addEventListener("submit", (e) => { e.preventDefault(); runSearch(); });
-    $("#searchReset").addEventListener("click", () => runSearch({ reset: true, quiet: true }));
-    $("#qZip").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 5); });
-    $("#availabilityForm").addEventListener("submit", (e) => { e.preventDefault(); saveAvailability(e.currentTarget); });
+    $("#hobbySearch").addEventListener("input", (e) => {
+        state.search = e.target.value;
+        renderHobbies();
+    });
+    $("#searchForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        runSearch();
+    });
+    $("#searchReset").addEventListener("click", () => runSearch({reset: true, quiet: true}));
+    $("#qZip").addEventListener("input", (e) => {
+        e.target.value = e.target.value.replace(/\D/g, "").slice(0, 5);
+    });
+    $("#availabilityForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        saveAvailability(e.currentTarget);
+    });
 
     $("#hiGemForm").addEventListener("submit", sendHiGem);
-    $("#hiGemText").addEventListener("input", (e) => { $("#hiGemCount").textContent = `${e.target.value.length} / 200`; });
+    $("#hiGemText").addEventListener("input", (e) => {
+        $("#hiGemCount").textContent = `${e.target.value.length} / 200`;
+    });
     $("#confirmOk").addEventListener("click", () => {
         bootstrap.Modal.getInstance($("#confirmModal")).hide();
         const action = confirmAction;
@@ -1477,10 +1579,16 @@ function wireEvents() {
         $("#deleteAccountForm [type=submit]").disabled = e.target.value !== "DELETE";
     });
     document.addEventListener("submit", (e) => {
-        if (e.target.matches("[data-reply-form]")) { e.preventDefault(); replyHiGem(e.target); }
+        if (e.target.matches("[data-reply-form]")) {
+            e.preventDefault();
+            replyHiGem(e.target);
+        }
     });
 
-    $("#chatBack").addEventListener("click", () => { state.chatOpen = false; renderMessages(); });
+    $("#chatBack").addEventListener("click", () => {
+        state.chatOpen = false;
+        renderMessages();
+    });
     $("#chatForm").addEventListener("submit", (e) => {
         e.preventDefault();
         const input = $("#chatText");
@@ -1493,14 +1601,18 @@ function wireEvents() {
     // Opening the notifications panel marks everything as read.
     $("#notificationsPanel").addEventListener("shown.bs.offcanvas", () => {
         if (!state.notifications.some((n) => !n.read)) return;
-        state.notifications.forEach((n) => { n.read = true; });
+        state.notifications.forEach((n) => {
+            n.read = true;
+        });
         $("#notifBadge").classList.add("d-none");
-        if (!isDemo()) api("/api/notifications/read", { method: "POST" }).catch(() => null);
+        if (!isDemo()) api("/api/notifications/read", {method: "POST"}).catch(() => null);
     });
     $("#notificationsPanel").addEventListener("hidden.bs.offcanvas", renderNotifications);
 
     // Catch up as soon as the tab comes back into view.
-    document.addEventListener("visibilitychange", () => { if (!document.hidden && state.me) pollBackground(); });
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && state.me) pollBackground();
+    });
 }
 
 boot();
