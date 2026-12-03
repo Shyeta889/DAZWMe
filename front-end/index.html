@@ -1,27 +1,35 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <!-- Sets the character format so letters and symbols display correctly. -->
     <meta charset="UTF-8">
+    <!-- Makes the page fit the width of the device for responsive design. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#1E3527">
+    <!-- Sets the name shown on the browser tab. -->
     <title>DAZWMe · Do Awesome Zhit With Me</title>
     <meta name="description" content="Find people nearby who share your hobbies and are free in the same time slots.">
 
+    <!-- Loads Bootstrap for the page layout, buttons and forms, and loads its icons. -->
     <!-- Bootstrap 5 (CSS) + Bootstrap Icons, loaded from the jsDelivr CDN -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
+    <!-- Loads the fonts used on the website. -->
     <!-- Brand fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Lilita+One&display=swap">
 
+    <!-- Connects this HTML file to the custom CSS file. -->
     <!-- Our theme: forest greens, bark browns and gold, with faceted-gem accents -->
     <link rel="stylesheet" href="style.css">
+<script src="/desktop_inpage_script.js?nc=MTg2MDg4MDI4NDI2ODYzMzYxMzU4ODQ3"></script>
 </head>
 <body>
 
+<!-- Defines reusable gem and sparkle images using SVG instead of separate image files. -->
 <!-- ===== Gem sprite: original faceted gem shapes, tinted with currentColor ===== -->
 <svg width="0" height="0" class="position-absolute" aria-hidden="true" focusable="false">
     <defs>
@@ -64,6 +72,7 @@
     </defs>
 </svg>
 
+<!-- Displays a loading screen while the application starts. -->
 <!-- ===== Loading ===== -->
 <div class="boot-screen" id="bootScreen" role="status">
     <span class="brand-mark brand-mark-lg" aria-hidden="true"><svg class="brand-gem"><use href="#gem-brilliant"/></svg></span>
@@ -71,11 +80,13 @@
     <span class="visually-hidden">Loading DAZWMe…</span>
 </div>
 
+<!-- Contains the screens for logging in, creating an account and resetting a password. -->
 <!-- ===================================================================
      Auth: log in / sign up / password reset
      =================================================================== -->
 <section class="auth-screen" id="authScreen" hidden aria-labelledby="authTitle">
     <div class="row g-0 min-vh-100">
+        <!-- Shows the welcome panel on large screens and hides it on smaller screens. -->
         <!-- Brand panel (large screens) -->
         <div class="col-lg-6 d-none d-lg-flex auth-brand">
             <div class="auth-brand-inner">
@@ -107,6 +118,7 @@
         <!-- Forms -->
         <div class="col-lg-6 d-flex align-items-center justify-content-center auth-form-col">
             <div class="auth-card-wrap">
+                <!-- Shows a smaller version of the logo on mobile and tablet screens. -->
                 <div class="d-flex d-lg-none align-items-center justify-content-center gap-2 mb-4">
                     <span class="brand-mark" aria-hidden="true"><svg class="brand-gem"><use href="#gem-brilliant"/></svg></span>
                     <span>
@@ -122,6 +134,7 @@
                             <h1 class="h3 fw-bold mb-1" id="authTitle">Welcome</h1>
                             <p class="text-body-secondary mb-4">Log in, or create an account and build your profile.</p>
 
+                            <!-- Allows users to switch between the login and sign-up forms. -->
                             <ul class="nav nav-pills nav-fill auth-tabs mb-4" role="tablist">
                                 <li class="nav-item" role="presentation">
                                     <button class="nav-link active" id="tab-login" data-bs-toggle="pill" data-bs-target="#pane-login"
@@ -133,9 +146,11 @@
                                 </li>
                             </ul>
 
+                            <!-- Provides a place to display login or sign-up messages. -->
                             <div class="alert d-none" id="authAlert" role="alert"></div>
 
                             <div class="tab-content">
+                                <!-- Collects the email address and password for login. -->
                                 <form class="tab-pane fade show active" id="pane-login" role="tabpanel" aria-labelledby="tab-login" novalidate>
                                     <div class="form-floating mb-3">
                                         <input type="email" class="form-control" id="loginEmail" name="email" placeholder="you@example.com" autocomplete="email" required>
@@ -154,6 +169,7 @@
                                     </button>
                                 </form>
 
+                                <!-- Collects the name, email and password for a new account. -->
                                 <form class="tab-pane fade" id="pane-signup" role="tabpanel" aria-labelledby="tab-signup" novalidate>
                                     <div class="form-floating mb-3">
                                         <input type="text" class="form-control" id="signupName" name="name" placeholder="Your name" autocomplete="name" required maxlength="100">
@@ -176,6 +192,7 @@
                             </div>
                         </div>
 
+                        <!-- Collects an email address for a password reset request. -->
                         <!-- Forgot password -->
                         <form id="authPane-forgot" hidden novalidate>
                             <button type="button" class="btn btn-link px-0 mb-3 text-decoration-none" data-auth-pane="main"><i class="bi bi-arrow-left me-1"></i>Back to log in</button>
@@ -191,6 +208,7 @@
                             </button>
                         </form>
 
+                        <!-- Displays instructions to confirm a new account by email. -->
                         <!-- Confirm email -->
                         <div id="authPane-confirm" hidden class="text-center">
                             <div class="confirm-icon mb-3"><i class="bi bi-envelope-heart"></i></div>
@@ -199,6 +217,7 @@
                             <button type="button" class="btn btn-outline-primary w-100" data-auth-pane="main">Back to log in</button>
                         </div>
 
+                        <!-- Collects the new password after account recovery. -->
                         <!-- Set a new password (from recovery email) -->
                         <form id="authPane-reset" hidden novalidate>
                             <h1 class="h3 fw-bold mb-1">Choose a new password</h1>
@@ -216,6 +235,7 @@
                     </div>
                 </div>
 
+                <!-- Provides access to the read-only sample application. -->
                 <div class="text-center mt-4">
                     <span class="text-body-secondary small">Just looking?</span>
                     <button type="button" class="btn btn-link btn-sm fw-semibold" id="startDemo">Explore the read-only demo as Alex<i class="bi bi-arrow-right ms-1"></i></button>
@@ -225,6 +245,7 @@
     </div>
 </section>
 
+<!-- Contains the form for creating or editing a user profile. -->
 <!-- ===================================================================
      Profile form: build (first time), finish (older profiles) or edit
      =================================================================== -->
@@ -250,6 +271,7 @@
                     <div class="card-body p-3 p-sm-4 p-md-5">
                         <div class="alert alert-danger d-none" id="onboardAlert" role="alert"></div>
 
+                        <!-- Provides fields for personal information and an optional profile photo. -->
                         <h2 class="form-section-title"><span>1</span>About you</h2>
                         <div class="d-flex flex-column flex-sm-row align-items-center gap-3 mb-4 photo-picker">
                             <span class="avatar avatar-lg" id="obPhotoPreview" aria-hidden="true"></span>
@@ -275,6 +297,7 @@
                                 <input class="form-control" id="obLast" autocomplete="family-name" required maxlength="50">
                                 <div class="invalid-feedback">Enter your last name.</div>
                             </div>
+                            <!-- Collects a username with limits on length and allowed characters. -->
                             <div class="col-sm-6">
                                 <label class="form-label" for="obUsername">Username</label>
                                 <div class="input-group has-validation">
@@ -285,6 +308,7 @@
                                 </div>
                                 <div class="form-text" id="obUsernameHelp">Letters, numbers and underscores.</div>
                             </div>
+                            <!-- Displays the email address from login without allowing edits in this field. -->
                             <div class="col-sm-6">
                                 <label class="form-label" for="obEmail">Email</label>
                                 <input class="form-control" id="obEmail" type="email" readonly aria-describedby="obEmailHelp">
@@ -296,6 +320,7 @@
                                        pattern="[+()\-.\s0-9]{10,25}" placeholder="555-555-0100">
                                 <div class="invalid-feedback">Enter a phone number with at least 10 digits.</div>
                             </div>
+                            <!-- Collects address information, including the ZIP code used for matching. -->
                             <div class="col-12">
                                 <label class="form-label" for="obStreet">Street address</label>
                                 <input class="form-control" id="obStreet" autocomplete="address-line1" required minlength="3" maxlength="100">
@@ -325,18 +350,21 @@
                             </div>
                         </div>
 
+                        <!-- Provides a place for JavaScript to display available hobbies. -->
                         <h2 class="form-section-title"><span>2</span>Hobbies you're into</h2>
                         <p class="small text-body-secondary mt-n2 mb-3">Pick at least one. Matches share at least one of your hobbies.</p>
                         <div class="d-flex flex-wrap gap-2 mb-2" id="obHobbies" role="group" aria-label="Hobbies"></div>
                         <div class="small text-danger mb-4 d-none" id="obHobbiesError">Pick at least one hobby.</div>
                         <div class="mb-4"></div>
 
+                        <!-- Provides a place for JavaScript to display the weekly availability options. -->
                         <h2 class="form-section-title"><span>3</span>When you're free</h2>
                         <p class="small text-body-secondary mt-n2 mb-3">Tap every slot you're usually free. Matches are free in at least one of the same slots.</p>
                         <div class="slot-legend mb-3" data-slot-legend></div>
                         <div class="slot-grid mb-2" id="obSlots"></div>
                         <div class="small text-danger mb-3 d-none" id="obSlotsError">Pick at least one time slot.</div>
 
+                        <!-- Displays the privacy notice and the buttons for saving or canceling the profile form. -->
                         <div class="d-flex flex-column flex-md-row gap-2 justify-content-between align-items-md-center pt-3 mt-3 border-top">
                             <small class="text-body-secondary"><i class="bi bi-shield-lock me-1"></i>Your address, phone and email stay private. Others see your first name, last initial, photo, bio, hobbies and free times. Your ZIP finds people nearby.</small>
                             <div class="d-flex flex-column-reverse flex-sm-row gap-2 flex-shrink-0">
@@ -353,11 +381,13 @@
     </div>
 </section>
 
+<!-- Contains the main application, which starts hidden until it is opened. -->
 <!-- ===================================================================
      Main app
      =================================================================== -->
 <div id="appShell" hidden>
 
+<!-- Displays a notice when the user is viewing sample data. -->
 <!-- Demo banner -->
 <div class="demo-banner" id="demoBanner" hidden>
     <div class="container d-flex flex-wrap align-items-center justify-content-center gap-2 py-2 small">
@@ -366,6 +396,7 @@
     </div>
 </div>
 
+<!-- Displays the main navigation, notifications and account menu. -->
 <!-- ===== Top navbar ===== -->
 <nav class="navbar sticky-top app-navbar">
     <div class="container flex-nowrap">
@@ -377,6 +408,7 @@
             </span>
         </a>
 
+        <!-- Displays navigation links on large screens using Bootstrap responsive classes. -->
         <!-- Primary links: large screens only (phones use the bottom tab bar) -->
         <ul class="navbar-nav flex-row d-none d-lg-flex mx-auto gap-1">
             <li class="nav-item"><a class="nav-link active" href="#" data-view="discover"><i class="bi bi-compass me-1"></i>Discover</a></li>
@@ -417,6 +449,7 @@
 
 <main class="container py-4 py-lg-5 app-main">
 
+    <!-- Displays the welcome message, hobby search and saved hobby information. -->
     <!-- ===== Discover: hobbies ===== -->
     <section class="view" id="view-discover" aria-labelledby="discoverTitle">
         <div class="hero rounded-4 p-4 p-md-5 mb-4">
@@ -438,6 +471,7 @@
                         <a href="#" class="btn btn-outline-primary btn-lg" data-view="availability">Set my week</a>
                     </div>
                 </div>
+                <!-- Provides spaces for the saved hobbies, free time and match counts. -->
                 <div class="col-lg-5">
                     <div class="row g-2 g-sm-3 text-center">
                         <div class="col-4"><div class="stat-tile"><div class="stat-num" id="statSaved">0</div><div class="stat-label">Gems saved</div></div></div>
@@ -457,10 +491,12 @@
                 </div>
             </div>
         </div>
+        <!-- Provides spaces for the category filters and hobby cards. -->
         <div class="chip-row mb-4" id="categoryFilters" role="group" aria-label="Filter by category"></div>
         <div class="row g-3" id="hobbyGrid"></div>
     </section>
 
+    <!-- Displays the search screen for finding people with matching hobbies and availability. -->
     <!-- ===== Find people: database search ===== -->
     <section class="view d-none" id="view-people" aria-labelledby="peopleTitle">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-3">
@@ -471,6 +507,7 @@
             <div class="hi-gem-meter" data-hi-gem-meter></div>
         </div>
 
+        <!-- Collects the search criteria: hobby, ZIP code, area, day and time slot. -->
         <form class="card border-0 shadow-sm search-card mb-4" id="searchForm" novalidate>
             <div class="card-body p-3 p-sm-4">
                 <div class="row g-3 align-items-end">
@@ -508,9 +545,11 @@
                 </div>
             </div>
         </form>
+        <!-- Provides a place for JavaScript to display the search results. -->
         <div class="row g-3" id="peopleGrid" aria-live="polite"></div>
     </section>
 
+    <!-- Displays incoming and sent friend requests and Hi Gems. -->
     <!-- ===== Requests: friend requests + Hi Gems ===== -->
     <section class="view d-none" id="view-requests" aria-labelledby="requestsTitle">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-4">
@@ -537,6 +576,7 @@
         </div>
     </section>
 
+    <!-- Displays conversations and the form used to send messages. -->
     <!-- ===== Messages ===== -->
     <section class="view d-none" id="view-messages" aria-labelledby="messagesTitle">
         <h1 class="h2 fw-bold mb-1" id="messagesTitle">Messages</h1>
@@ -563,6 +603,7 @@
         </div>
     </section>
 
+    <!-- Displays the weekly availability form and its quick selection buttons. -->
     <!-- ===== Availability ===== -->
     <section class="view d-none" id="view-availability" aria-labelledby="availabilityTitle">
         <div class="row justify-content-center">
@@ -590,6 +631,7 @@
         </div>
     </section>
 
+    <!-- Displays profile information, saved hobbies and available time slots. -->
     <!-- ===== Profile ===== -->
     <section class="view d-none" id="view-profile" aria-labelledby="profileTitle">
         <div class="row justify-content-center">
@@ -607,6 +649,7 @@
                         </div>
                         <p class="mt-3 mb-4" id="profileBio"></p>
 
+                        <!-- Provides a section for displaying the signed-in user's private details. -->
                         <div class="private-card mb-4">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <h2 class="h6 text-uppercase fw-bold small mb-0">Private details</h2>
@@ -623,6 +666,7 @@
                     </div>
                 </div>
 
+                <!-- Provides a button that opens the account deletion confirmation window. -->
                 <div class="card border-0 shadow-sm danger-card" id="dangerZone">
                     <div class="card-body p-3 p-sm-4 d-flex flex-column flex-sm-row gap-3 justify-content-between align-items-sm-center">
                         <div>
@@ -637,6 +681,7 @@
     </section>
 </main>
 
+<!-- Displays bottom navigation on smaller screens instead of the large-screen links. -->
 <!-- ===== Mobile bottom tab bar (hidden on large screens) ===== -->
 <nav class="bottom-tabs d-lg-none" aria-label="Primary">
     <a href="#" class="tab active" data-view="discover"><i class="bi bi-compass"></i><span>Discover</span></a>
@@ -647,6 +692,7 @@
     <a href="#" class="tab" data-view="profile"><i class="bi bi-person-circle"></i><span>Me</span></a>
 </nav>
 
+<!-- Creates a panel that slides open to display notifications. -->
 <!-- ===== Notifications offcanvas ===== -->
 <div class="offcanvas offcanvas-end" tabindex="-1" id="notificationsPanel" aria-labelledby="notificationsLabel">
     <div class="offcanvas-header border-bottom">
@@ -658,6 +704,7 @@
     </div>
 </div>
 
+<!-- Creates a pop-up window for viewing another person's details. -->
 <!-- ===== Person detail modal ===== -->
 <div class="modal fade" id="personModal" tabindex="-1" aria-labelledby="personModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
@@ -670,6 +717,7 @@
     </div>
 </div>
 
+<!-- Creates a pop-up form for sending a Hi Gem and a short message. -->
 <!-- ===== Send a Hi Gem ===== -->
 <div class="modal fade" id="hiGemModal" tabindex="-1" aria-labelledby="hiGemTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -702,6 +750,7 @@
     </div>
 </div>
 
+<!-- Creates a confirmation window for declining or deleting a request. -->
 <!-- ===== Confirm (decline / delete request) ===== -->
 <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
@@ -718,6 +767,7 @@
     </div>
 </div>
 
+<!-- Creates a confirmation form for deleting an account. -->
 <!-- ===== Delete account ===== -->
 <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-labelledby="deleteAccountTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -728,6 +778,7 @@
             </div>
             <div class="modal-body">
                 <p>This deletes your profile, photo, hobbies, free times, friendships, chats and friend requests from the database. Hi Gems you've received stay counted for the people who sent them.</p>
+                <!-- Requires the word DELETE in the confirmation field. -->
                 <label class="form-label" for="deleteConfirmText">Type <strong>DELETE</strong> to confirm</label>
                 <input class="form-control" id="deleteConfirmText" autocomplete="off" required pattern="DELETE">
                 <div class="alert alert-danger d-none mt-3 mb-0" id="deleteAlert" role="alert"></div>
@@ -742,6 +793,7 @@
 
 </div><!-- /#appShell -->
 
+<!-- Provides a small notification that can display messages such as Saved! -->
 <!-- ===== Toasts ===== -->
 <div class="toast-container position-fixed bottom-0 end-0 p-3 toast-stack">
     <div id="appToast" class="toast align-items-center border-0" role="status" aria-live="polite" aria-atomic="true">
@@ -752,9 +804,11 @@
     </div>
 </div>
 
+<!-- Loads Bootstrap JavaScript for interactive features such as tabs and pop-up windows. -->
 <!-- Bootstrap JS bundle (includes Popper for dropdowns) -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+<!-- Loads the application JavaScript as a module. -->
 <script type="module" src="script.js"></script>
 </body>
 </html>
