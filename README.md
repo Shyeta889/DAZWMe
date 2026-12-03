@@ -1,7 +1,7 @@
 # DAZWMe · Do Awesome Zhit With Me
 
 Find people nearby who share your hobbies and are free at the same time.
-Live site: https://dazwme-b4rr.netlify.app
+Live site: https://dazwme.netlify.app
 
 ## How the live site works
 
