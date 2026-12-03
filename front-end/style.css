@@ -4,6 +4,7 @@
    Bootstrap reads its colors from CSS variables, so overriding them here
    re-skins every component (buttons, links, forms, badges) at once. */
 
+/* Defines reusable colors and design settings for the entire website. */
 :root {
     /* Forest */
     --dz-forest-900: #14261B;
@@ -30,6 +31,7 @@
     --dz-garnet: #8E3B32;
     --dz-garnet-bright: #A2473C;
 
+/* Defines the gem shapes and color effects used in the design. */
     --dz-cut: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
     --dz-cut-soft: polygon(14% 0, 86% 0, 100% 14%, 100% 86%, 86% 100%, 14% 100%, 0 86%, 0 14%);
     --dz-facets: conic-gradient(from 22.5deg,
@@ -42,6 +44,7 @@
     --dz-sparkle-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 0c2 19 11 28 32 32-21 4-30 13-32 32-2-19-11-28-32-32C21 28 30 19 32 0z'/%3E%3C/svg%3E");
     --dz-sparkle-field: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg fill='%23F1D88B'%3E%3Cpath opacity='.2' d='M40 20c1 9 5 13 14 14-9 1-13 5-14 14-1-9-5-13-14-14 9-1 13-5 14-14z'/%3E%3Cpath opacity='.12' d='M160 70c.7 6 3.3 8.6 9 9.3-5.7.7-8.3 3.3-9 9.3-.7-6-3.3-8.6-9-9.3 5.7-.7 8.3-3.3 9-9.3z'/%3E%3Cpath opacity='.16' d='M95 150c.8 7 4 10 11 11-7 1-10 4-11 11-1-7-4-10-11-11 7-1 10-4 11-11z'/%3E%3Ccircle opacity='.3' cx='190' cy='180' r='1.6'/%3E%3Ccircle opacity='.25' cx='20' cy='120' r='1.2'/%3E%3Ccircle opacity='.3' cx='130' cy='25' r='1.4'/%3E%3C/g%3E%3C/svg%3E");
 
+/* Replaces the default Bootstrap colors and fonts with the DAZWMe theme. */
     --bs-primary: var(--dz-forest);
     --bs-primary-rgb: 47, 93, 58;
     --bs-link-color: var(--dz-forest);
@@ -60,6 +63,7 @@
     --bs-focus-ring-color: rgba(212, 166, 58, .45);
 }
 
+/* Sets the page background and makes the page at least as tall as the screen. */
 body {
     min-height: 100vh;
     background:
@@ -76,6 +80,7 @@ body::before {
 }
 
 /* ---------- Typography ---------- */
+/* Applies the same font to headings and important labels. */
 h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .display-5, .hero-title, .brand-name, .stat-num {
     font-family: 'Lilita One', 'Figtree', system-ui, sans-serif;
     letter-spacing: .012em;
@@ -92,6 +97,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .gem-mini-all { color: var(--dz-gold); }
 .eyebrow-sparkle { width: 1em; height: 1em; color: var(--dz-gold-light); vertical-align: -.1em; margin-right: .4em; animation: twinkle 2.8s ease-in-out infinite; }
 
+/* Positions and animates the decorative gems. */
 .gem-cluster { position: absolute; pointer-events: none; width: 11rem; height: 9rem; }
 .gem-cluster .gem { position: absolute; filter: drop-shadow(0 8px 10px rgba(10, 18, 12, .45)); animation: float 6s ease-in-out infinite; transform: rotate(var(--r, 0deg)); }
 .gem-cluster .g1 { width: 4.6rem; height: 4.6rem; left: 3.4rem; top: 1.4rem; color: var(--dz-emerald-bright); }
@@ -103,8 +109,10 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .gem-cluster .s3 { width: 1.5rem; height: 1.5rem; right: .4rem; top: .6rem; animation-delay: -2s; }
 
 /* ---------- Buttons ---------- */
+/* Styles buttons and makes them shrink slightly when pressed. */
 .btn { font-weight: 600; transition: transform .15s ease, background-color .15s ease, box-shadow .15s ease, color .15s ease; }
 .btn:active { transform: scale(.97); }
+/* Sets the colors for the main action buttons. */
 .btn-primary {
     --bs-btn-color: var(--dz-cream);
     --bs-btn-bg: var(--dz-forest);
@@ -120,6 +128,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
     --bs-btn-disabled-border-color: var(--dz-forest);
     --bs-btn-focus-shadow-rgb: 212, 166, 58;
 }
+/* Styles buttons that have a colored outline instead of a solid background. */
 .btn-outline-primary {
     --bs-btn-color: var(--dz-forest);
     --bs-btn-border-color: var(--dz-forest);
@@ -141,6 +150,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
     --bs-btn-active-bg: var(--dz-tan);
     --bs-btn-active-border-color: var(--dz-tan);
 }
+/* Sets the gold button colors and gradient. */
 .btn-gold {
     --bs-btn-color: var(--dz-bark-dark);
     --bs-btn-bg: var(--dz-gold);
@@ -167,6 +177,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 }
 .btn-icon:hover, .btn-icon:focus-visible { background: rgba(255, 250, 240, .1); color: var(--dz-gold-light); }
 
+/* Styles form fields and highlights the selected field. */
 .form-control, .form-select, .input-group-text { background-color: #FFFDF7; border-color: rgba(110, 84, 50, .28); }
 .input-group-text { color: var(--dz-bark); }
 .form-control:focus, .form-select:focus { border-color: var(--dz-gold); box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color); }
@@ -181,6 +192,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .list-group { --bs-list-group-bg: transparent; --bs-list-group-border-color: rgba(110, 84, 50, .16); --bs-list-group-action-hover-bg: rgba(234, 219, 192, .55); }
 
 /* ---------- Navbar (forest canopy) ---------- */
+/* Styles the top navigation bar. */
 .app-navbar {
     background:
         radial-gradient(22rem 6rem at 85% 0%, rgba(212, 166, 58, .14), transparent 70%),
@@ -204,6 +216,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .brand-gem { width: 100%; height: 100%; }
 .brand-name { color: var(--dz-cream); font-size: 1.35rem; line-height: 1; letter-spacing: .03em; }
 .brand-tag { font-size: .6rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--dz-gold-light); margin-top: 3px; }
+/* Changes the appearance of navigation links and the selected page. */
 .app-navbar .nav-link { font-weight: 600; color: rgba(255, 250, 240, .72); border-radius: 999px; padding-inline: .95rem !important; }
 .app-navbar .nav-link:hover { color: var(--dz-cream); }
 .app-navbar .nav-link.active { color: var(--dz-gold-light); background: rgba(241, 216, 139, .13); box-shadow: inset 0 0 0 1px rgba(241, 216, 139, .3); }
@@ -236,6 +249,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .app-navbar .avatar { box-shadow: none; }
 
 /* ---------- Hero (a clearing in the forest) ---------- */
+/* Styles the large welcome area on the Discover page. */
 .hero {
     position: relative; overflow: hidden;
     color: var(--dz-cream);
@@ -322,6 +336,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .chip-row { display: flex; flex-wrap: wrap; gap: .5rem; }
 
 /* ---------- Hobby + person cards ---------- */
+/* Styles hobby cards and people search result cards. */
 .hobby-card, .person-card {
     position: relative;
     border: 1px solid rgba(110, 84, 50, .2);
@@ -343,6 +358,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
     background: var(--dz-facets) padding-box, linear-gradient(var(--cat-color, var(--dz-emerald)), var(--cat-color, var(--dz-emerald))) padding-box, var(--dz-gold-grad) border-box;
     text-shadow: 0 1px 2px rgba(20, 14, 8, .35);
 }
+/* Highlights hobbies that have already been saved. */
 .hobby-card.saved {
     border-color: var(--dz-gold);
     background: linear-gradient(180deg, var(--dz-cream), #FBF0D3);
@@ -367,6 +383,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 }
 
 /* ---------- Messages ---------- */
+/* Sets the chat area height based on the screen height. */
 .chat-card { height: clamp(26rem, calc(100dvh - 17rem), 40rem); }
 .chat-card > .row { height: 100%; }
 .conversation-col { height: 100%; overflow-y: auto; }
@@ -417,6 +434,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .offcanvas .bi.text-primary { color: var(--dz-gold-deep) !important; }
 
 /* ---------- Mobile bottom tabs ---------- */
+/* Styles the bottom navigation bar used on smaller screens. */
 .bottom-tabs {
     position: fixed; inset: auto 0 0 0;
     z-index: 1030;
@@ -443,6 +461,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
     box-shadow: 0 0 8px rgba(241, 216, 139, .6);
 }
 .app-main { position: relative; z-index: 2; padding-bottom: calc(6rem + env(safe-area-inset-bottom)) !important; }
+/* Reduces the bottom spacing on screens at least 992 pixels wide. */
 @media (min-width: 992px) { .app-main { padding-bottom: 3rem !important; } }
 .toast-stack { margin-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
 @media (min-width: 992px) { .toast-stack { margin-bottom: 0; } }
@@ -450,7 +469,9 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 /* =====================================================================
    Responsive layout helpers
    ===================================================================== */
+/* Adjusts the heading size as the screen width changes. */
 .hero-title { font-size: clamp(1.9rem, 1.2rem + 2.8vw, 3.2rem); line-height: 1.1; }
+/* Makes the welcome area and statistics smaller on phone screens. */
 @media (max-width: 575.98px) {
     .hero .lead { font-size: 1.05rem; }
     .gem-cluster-hero { transform: scale(.42); transform-origin: top right; right: .6rem; top: .55rem; }
@@ -459,11 +480,14 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
     .stat-label { font-size: .62rem; letter-spacing: .05em; }
     .app-main { padding-top: 1rem !important; }
 }
+/* Resizes the decorative gems for screens between 576 and 992 pixels wide. */
 @media (min-width: 576px) and (max-width: 991.98px) { .gem-cluster-hero { transform: scale(.85); transform-origin: top right; } }
 .search-box { width: 100%; }
+/* Sets a fixed search box width on tablets and larger screens. */
 @media (min-width: 768px) { .search-box { width: 18rem; } }
 
 /* Category chips scroll sideways on phones instead of wrapping into a tall block */
+/* Allows hobby category buttons to scroll horizontally on small screens. */
 @media (max-width: 575.98px) {
     .chip-row {
         flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
@@ -475,6 +499,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 }
 
 /* Messages: list and chat side by side on tablets+, one at a time on phones */
+/* Shows either the conversation list or the open chat on smaller screens. */
 @media (max-width: 767.98px) {
     .chat-card { height: calc(100dvh - 19.5rem - env(safe-area-inset-bottom) - var(--banner-h, 0px)); min-height: 21rem; }
     .chat-card .chat-pane { display: none !important; }
@@ -486,6 +511,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .chat-header .btn-icon:hover { background: var(--dz-sand); color: var(--dz-bark-dark); }
 
 .account-menu { min-width: 15rem; max-width: calc(100vw - 2rem); }
+/* Reduces the profile cover and photo size on phone screens. */
 @media (max-width: 575.98px) { .profile-cover { height: 6.5rem; } .avatar-xl { --size: 5.25rem; } .profile-head { margin-top: -2.6rem; } }
 
 /* =====================================================================
@@ -504,6 +530,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .slot-legend-item strong { color: var(--dz-bark-dark); }
 .slot-legend-item i { font-size: 1rem; }
 
+/* Creates seven equal columns for the days of the week. */
 .slot-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; }
 .slot-day { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
 .slot-day-name {
@@ -533,12 +560,14 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .btn-check:checked + .slot-night { background: var(--dz-facets), var(--dz-forest-800); }
 .btn-check:focus-visible + .slot-btn { outline: 3px solid var(--dz-gold); outline-offset: 2px; }
 
+/* Changes the weekly schedule to one row per day on smaller screens. */
 @media (max-width: 767.98px) {
     .slot-grid { grid-template-columns: 1fr; gap: .45rem; }
     .slot-day { display: grid; grid-template-columns: 2.9rem repeat(3, minmax(0, 1fr)); align-items: stretch; gap: .4rem; }
     .slot-day-name { display: grid; place-items: center; border-bottom: 0; border-right: 2px solid var(--dz-sand); padding: 0 .2rem 0 0; font-size: .8rem; }
     .slot-btn { min-height: 3.6rem; }
 }
+/* Hides the extra time labels on very narrow screens to save space. */
 @media (max-width: 379.98px) {
     .slot-btn small { display: none; }
     .slot-btn { font-size: .72rem; }
@@ -561,6 +590,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .profile-day > .fw-bold { width: 100%; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--dz-forest-800); }
 .profile-day.off { opacity: .6; }
 
+/* Adds a colored border to the search form. */
 /* Search */
 .search-card { border-top: 4px solid transparent !important; border-image: var(--dz-gem-strip) 1; }
 .search-card .form-label { color: var(--dz-forest-800); letter-spacing: .02em; }
@@ -570,6 +600,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .hi-gem-pip { width: 1.15rem; height: 1.15rem; color: var(--dz-tan); opacity: .7; }
 .hi-gem-pip.on { color: var(--dz-emerald-bright); opacity: 1; filter: drop-shadow(0 2px 3px rgba(47, 93, 58, .35)); }
 .hi-gem-meter { background: var(--dz-cream); border: 1px solid rgba(110, 84, 50, .2); border-radius: 999px; padding: .4rem .9rem; align-self: flex-start; }
+/* Adjusts the Hi Gem counter alignment on wider screens. */
 @media (min-width: 768px) { .hi-gem-meter { align-self: auto; } }
 .hi-gem-icon { width: 1.6rem; height: 1.6rem; color: var(--dz-emerald-bright); }
 .badge-gem { background: linear-gradient(135deg, #E6F2E9, #FBF0D3); color: var(--dz-forest-800); border: 1px solid rgba(212, 166, 58, .5); font-weight: 700; display: inline-flex; align-items: center; }
@@ -602,6 +633,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
     box-shadow: 0 0 0 2px var(--dz-forest-800);
 }
 .bottom-tabs .tab-count.d-none { display: none; }
+/* Makes bottom navigation labels smaller on very narrow screens. */
 @media (max-width: 359.98px) { .bottom-tabs .tab { font-size: .62rem; } }
 
 /* Profile */
@@ -619,6 +651,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 /* =====================================================================
    Loading, auth and onboarding screens
    ===================================================================== */
+/* Displays a full-screen loading page while the application starts. */
 .boot-screen {
     position: fixed; inset: 0; z-index: 2000;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -630,6 +663,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .brand-mark-lg::after { width: 1.3rem; height: 1.3rem; }
 
 .auth-screen { position: relative; z-index: 2; }
+/* Styles the branding panel on the login screen. */
 .auth-brand {
     position: relative; overflow: hidden;
     background:
@@ -664,6 +698,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 .auth-card::before, #onboardForm.card::before {
     content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: var(--dz-gem-strip);
 }
+/* Adjusts login form spacing for smaller screens. */
 @media (max-width: 575.98px) {
     .auth-form-col { align-items: flex-start !important; padding-top: 2.5rem; }
     .auth-card .card-body { padding: 1.5rem !important; }
@@ -707,6 +742,7 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 }
 .onboarding-screen { position: relative; z-index: 2; }
 
+/* Defines animations for page transitions and decorative effects. */
 /* ---------- Motion ---------- */
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes float {
@@ -719,8 +755,10 @@ h6, .h6 { font-family: var(--bs-body-font-family); letter-spacing: .06em; }
 }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: 0 0; } }
 .view:not(.d-none) { animation: rise .3s ease both; }
+/* Disables animations when the device is set to reduce motion. */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
 code { color: var(--dz-gold-deep); background: rgba(212, 166, 58, .12); padding: .05em .3em; border-radius: .3em; }
+
