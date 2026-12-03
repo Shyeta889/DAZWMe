@@ -32,6 +32,10 @@ const FALLBACK_GEM = { gem: "Topaz", cut: "gem-brilliant", icon: "bi-stars", col
 const HOBBY_ICON = {
     Reading: "bi-book-half", History: "bi-bank", Gym: "bi-heart-pulse",
     Hiking: "bi-signpost-split", Guitar: "bi-music-note-beamed", Painting: "bi-brush",
+    "Piano Playing": "bi-music-note-list", Basketball: "bi-dribbble", "Studying for a Class": "bi-mortarboard",
+    "Studying Black History": "bi-globe-americas", "Reading Black Authors": "bi-journal-bookmark",
+    "Studying Conspiracy Theories": "bi-eye", "Studying Astrology": "bi-moon-stars",
+    "Researching the History of Tarot": "bi-suit-diamond",
 };
 // Jewel tones for gem-cut avatars (all dark enough for white initials).
 const AVATAR_COLORS = ["#2F7D4F", "#8E3B32", "#9A6418", "#2E6E62", "#5D6B24", "#7A4E2A", "#3F5E2E", "#8A5A12"];
